@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-17
+
+### Fixed
+
+- Republished the MCP package so its npm README is the npm-first version and no longer says the package is unpublished.
+- Updated the MCP server version string and package metadata to 0.2.1.
+
+### Added
+
+- GitHub Actions trusted-publishing workflow (`.github/workflows/publish-npm.yml`) that publishes future versions with `npm publish --provenance --access public`, using OIDC instead of long-lived npm tokens.
+
 ## [0.2.0] - 2026-12-17
 
 ### Changed
@@ -14,7 +25,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Updated all install commands, badges, links, docs paths, analyzer paths, tests, and repository metadata for the new name.
 - Regenerated `docs/assets/demo.gif` and `docs/assets/social-preview.png` with the new brand and the updated 77-token startup footprint.
 - Reworded third-party project references to state explicitly that those projects are independent and unrelated, not affiliated with, sponsored by, or verified by this project.
-- Kept `mcp-server/README.md` local-clone-first until the npm package is actually published.
+- Published `pg-migration-skill-mcp@0.2.0` on npm and updated both READMEs so Option B leads with the `npx -y pg-migration-skill-mcp@0.2.0` configuration, with local-clone instructions in a collapsible fallback.
+- Added the npm registry page link and pinned package version to the README and package README.
 
 ## [0.1.1] - 2026-12-17
 

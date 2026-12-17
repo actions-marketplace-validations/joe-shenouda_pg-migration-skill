@@ -7,30 +7,20 @@ Read-only MCP v2 stdio server for [pg-migration-skill](https://github.com/joe-sh
 - Node.js 22.20 or newer
 - Python 3.10 or newer on PATH as `python3` (Linux/macOS) or `python` (Windows), or set `PG_MIGRATION_SKILL_PYTHON`
 
-## Run From Source (Current Install Path)
-
-The npm package is prepared and self-contained, but it is **not published to the npm registry yet**. Until it is published, run the server from a local clone:
-
-```bash
-git clone https://github.com/joe-shenouda/pg-migration-skill.git
-cd pg-migration-skill/mcp-server
-npm ci && npm run build
-```
-
-Add the compiled server to your MCP client configuration (use the absolute path to your clone; forward slashes work on Windows):
+## MCP Client Configuration
 
 ```json
 {
   "mcpServers": {
     "pg-migration-skill": {
-      "command": "node",
-      "args": ["/absolute/path/to/pg-migration-skill/mcp-server/dist/index.js"]
+      "command": "npx",
+      "args": ["-y", "pg-migration-skill-mcp@0.2.1"]
     }
   }
 }
 ```
 
-The server is read-only, speaks stdio only, makes no network calls, accepts no database URL, and logs to stderr so stdout stays reserved for JSON-RPC.
+Pin the exact version you reviewed. The self-contained package bundles `analyze_migration.py` in `dist/`, so it does not need a repository clone. The server is read-only, speaks stdio only, makes no network calls, accepts no database URL, and logs to stderr so stdout stays reserved for JSON-RPC.
 
 ## Tool
 
@@ -53,11 +43,19 @@ The server is read-only, speaks stdio only, makes no network calls, accepts no d
 }
 ```
 
-## npm Status
+## Run From Source
 
-The package is prepared as `pg-migration-skill-mcp@0.2.0` and is self-contained: `npm run build` bundles `analyze_migration.py` into `dist/`, so an npm install will not need a repository clone. Do not use `npx pg-migration-skill-mcp` until the package page exists on npmjs.com. Once published, the configuration becomes `npx -y pg-migration-skill-mcp@0.2.0`; pin the exact version you reviewed.
+```bash
+git clone https://github.com/joe-shenouda/pg-migration-skill.git
+cd pg-migration-skill/mcp-server
+npm ci && npm run build
+```
 
-The server bundles `analyze_migration.py` so it does not need a repository clone. Review the source and permissions before linking any repository or fork: see [docs/verify-before-you-install.md](https://github.com/joe-shenouda/pg-migration-skill/blob/main/docs/verify-before-you-install.md).
+Then configure your MCP client with `node /absolute/path/to/pg-migration-skill/mcp-server/dist/index.js`.
+
+## Verify Before Linking
+
+See [docs/verify-before-you-install.md](https://github.com/joe-shenouda/pg-migration-skill/blob/main/docs/verify-before-you-install.md) for the source, lint-rule, and MCP-permission review checklist.
 
 ## License
 

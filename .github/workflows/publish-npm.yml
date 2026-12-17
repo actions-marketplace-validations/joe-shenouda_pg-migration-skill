@@ -1,0 +1,59 @@
+name: Publish MCP Server to npm
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Expected version in mcp-server/package.json"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+          cache: npm
+          cache-dependency-path: mcp-server/package-lock.json
+
+      - name: Upgrade npm for trusted publishing
+        run: npm install -g npm@11.21.3
+
+      - name: Verify requested version matches package.json
+        run: |
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          if [ "$PKG_VERSION" != "${{ inputs.version }}" ]; then
+            echo "package.json version $PKG_VERSION does not match requested ${{ inputs.version }}"
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+      - name: Check whether this version is already on npm
+        id: check
+        run: |
+          if npm view "pg-migration-skill-mcp@${{ inputs.version }}" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish with provenance
+        if: steps.check.outputs.published != 'true'
+        run: npm publish --provenance --access public
+
+      - name: Confirm published version
+        run: npm view "pg-migration-skill-mcp@${{ inputs.version }}" version dist.integrity

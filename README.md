@@ -37,7 +37,23 @@ The skill discovers `skills/pg-migration-skill/SKILL.md` automatically. Its star
 
 ### Option B: Run as a Local MCP Server (stdio)
 
-The MCP server is a small read-only stdio process. The npm package `pg-migration-skill-mcp` is prepared and self-contained, but it is **not published to the npm registry yet**. Until publication, run it from a local clone:
+The MCP server is published on npm as [`pg-migration-skill-mcp`](https://www.npmjs.com/package/pg-migration-skill-mcp). Add it to your MCP client configuration:
+
+```json
+{
+  "mcpServers": {
+    "pg-migration-skill": {
+      "command": "npx",
+      "args": ["-y", "pg-migration-skill-mcp@0.2.1"]
+    }
+  }
+}
+```
+
+Pin the exact version you reviewed. `npx` downloads the self-contained package (the Python analyzer is bundled in `dist/`) on first run. The server exposes one tool, `audit_migration_sql`, which calls the bundled analyzer and returns structured findings. It requires **Python 3.10+** (`python3` on Linux/macOS, `python` on Windows) and **Node 22.20+**. Set `PG_MIGRATION_SKILL_PYTHON` if Python is not on PATH under one of those names.
+
+<details>
+<summary>Prefer to run from a local clone instead?</summary>
 
 ```bash
 git clone https://github.com/joe-shenouda/pg-migration-skill.git
@@ -45,7 +61,7 @@ cd pg-migration-skill/mcp-server
 npm ci && npm run build
 ```
 
-Add it to your MCP client configuration. Replace the path with the absolute path to your clone (forward slashes work on Windows):
+Then point your MCP client at the compiled file (replace the path with the absolute path to your clone; forward slashes work on Windows):
 
 ```json
 {
@@ -58,7 +74,7 @@ Add it to your MCP client configuration. Replace the path with the absolute path
 }
 ```
 
-After npm publication, the same server is intended to run without a clone as `npx -y pg-migration-skill-mcp@0.2.0`; pin the exact version you reviewed. The server exposes one tool, `audit_migration_sql`, which calls the bundled Python analyzer and returns structured findings. It requires **Python 3.10+** (`python3` on Linux/macOS, `python` on Windows) and **Node 22.20+**. Set `PG_MIGRATION_SKILL_PYTHON` if Python is not on PATH under one of those names.
+</details>
 
 ### Option C: Test the Analyzer in 5 Seconds (Zero Agent Setup)
 
