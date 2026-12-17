@@ -44,7 +44,7 @@ The MCP server is published on npm as [`pg-migration-skill-mcp`](https://www.npm
   "mcpServers": {
     "pg-migration-skill": {
       "command": "npx",
-      "args": ["-y", "pg-migration-skill-mcp@0.2.1"]
+      "args": ["-y", "pg-migration-skill-mcp@0.2.0"]
     }
   }
 }

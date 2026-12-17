@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const execFileAsync = promisify(execFile);
 const SERVER_NAME = "pg-migration-skill";
-const SERVER_VERSION = "0.2.1";
+const SERVER_VERSION = "0.2.0";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 function findAnalyzer(startDir: string): string {

@@ -4,17 +4,6 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-## [0.2.1] - 2026-12-17
-
-### Fixed
-
-- Republished the MCP package so its npm README is the npm-first version and no longer says the package is unpublished.
-- Updated the MCP server version string and package metadata to 0.2.1.
-
-### Added
-
-- GitHub Actions trusted-publishing workflow (`.github/workflows/publish-npm.yml`) that publishes future versions with `npm publish --provenance --access public`, using OIDC instead of long-lived npm tokens.
-
 ## [0.2.0] - 2026-12-17
 
 ### Changed

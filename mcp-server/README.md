@@ -14,7 +14,7 @@ Read-only MCP v2 stdio server for [pg-migration-skill](https://github.com/joe-sh
   "mcpServers": {
     "pg-migration-skill": {
       "command": "npx",
-      "args": ["-y", "pg-migration-skill-mcp@0.2.1"]
+      "args": ["-y", "pg-migration-skill-mcp@0.2.0"]
     }
   }
 }
