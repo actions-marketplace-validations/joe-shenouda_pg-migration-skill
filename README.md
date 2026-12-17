@@ -11,6 +11,7 @@ An open **Agent Skill** (`SKILL.md`) + **MCP Server** (6 tools) + deterministic 
 [![MCP Spec](https://img.shields.io/badge/MCP-2026--07--28-purple)](https://modelcontextprotocol.io)
 [![npm](https://img.shields.io/npm/v/pg-migration-skill-mcp.svg)](https://www.npmjs.com/package/pg-migration-skill-mcp)
 [![CI](https://github.com/joe-shenouda/pg-migration-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/joe-shenouda/pg-migration-skill/actions)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/joe-shenouda/pg-migration-skill/badge)](https://securityscorecards.dev/viewer/?uri=github.com/joe-shenouda/pg-migration-skill)
 
 ![pg-migration-skill catching a blocking lock and rewriting it safely](docs/assets/demo.gif)
 
@@ -52,6 +53,8 @@ The MCP server is published on npm as [`pg-migration-skill-mcp`](https://www.npm
 ```
 
 Pin the exact version you reviewed. `npx` downloads the self-contained package (the analyzer, rewriter, runner, and migration finder are bundled in `dist/`) on first run. It requires **Python 3.10+** (`python3` on Linux/macOS, `python` on Windows) and **Node 22.20+**. Set `PG_MIGRATION_SKILL_PYTHON` if Python is not on PATH under one of those names.
+
+> Note: the npm package `pg-migration-skill-mcp` remains at `0.3.0` for the `v0.3.1` release (CI and documentation changes only; see [CHANGELOG.md](CHANGELOG.md)).
 
 <details>
 <summary>Prefer to run from a local clone instead?</summary>
@@ -113,6 +116,10 @@ Use the repository as a composite GitHub Action:
 ```
 
 `--format json|text|sarif|github|markdown` are supported, along with `--fail-on critical|high|warn|never`, `--assume-transaction`, `--ignore`, `--config`, `--list-rules`, and `-` for stdin. Default `--fail-on` is `critical`, preserving backward-compatible exit codes: `0` below threshold, `1` at/above threshold, `2` usage or config error.
+
+### GitHub Marketplace
+
+This composite Action is prepared for a GitHub Marketplace listing (primary category: **Code quality**, secondary: **Security**). Once published from the release page, install it from the Marketplace or use the versioned snippet above. See [docs/marketplace.md](docs/marketplace.md) for the metadata validation and release checklist.
 
 ---
 
