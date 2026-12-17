@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
+### Changed
+
+- Renamed the project, GitHub repository, Agent Skill folder and frontmatter name, and MCP server name from `pg-safe-migrate` to **`pg-migration-skill`**. GitHub redirects the old repository URLs.
+- Renamed the npm package to `pg-migration-skill-mcp` and bumped it to `0.2.0`. The package remains self-contained with `analyze_migration.py` bundled into `dist/`.
+- Renamed environment variables to `PG_MIGRATION_SKILL_PYTHON`, `PG_MIGRATION_SKILL_ADMIN_URL`, and `PG_MIGRATION_SKILL_TEST_DB`, and the temporary database prefix to `pg_migration_skill_verify_`.
+- Updated all install commands, badges, links, docs paths, analyzer paths, tests, and repository metadata for the new name.
+- Regenerated `docs/assets/demo.gif` and `docs/assets/social-preview.png` with the new brand and the updated 77-token startup footprint.
+- Reworded third-party project references to state explicitly that those projects are independent and unrelated, not affiliated with, sponsored by, or verified by this project.
+- Kept `mcp-server/README.md` local-clone-first until the npm package is actually published.
+
 ## [0.1.1] - 2026-12-17
 
 ### Added

@@ -1,4 +1,4 @@
-# Contributing to pg-safe-migrate
+# Contributing to pg-migration-skill
 
 Thanks for helping make database migrations safer. Bug reports, new rules, fixtures, and documentation fixes are all welcome.
 
@@ -23,7 +23,7 @@ Run the checks:
 ```bash
 python3 evals/validate_skill_spec.py
 python3 evals/run_evals.py
-bash -n skills/pg-safe-migrate/scripts/verify_rollback.sh
+bash -n skills/pg-migration-skill/scripts/verify_rollback.sh
 cd mcp-server && npm ci && npm run build && npm test
 ```
 
@@ -32,7 +32,7 @@ On Windows, use `python` if `python3` is not on PATH.
 ## How to Add a New Detection Rule
 
 1. Pick the next free rule ID (currently `PG009`).
-2. Implement the rule in `skills/pg-safe-migrate/scripts/analyze_migration.py`. Keep it deterministic and stdlib-only. Prefer statement-aware matching over single-line regexes.
+2. Implement the rule in `skills/pg-migration-skill/scripts/analyze_migration.py`. Keep it deterministic and stdlib-only. Prefer statement-aware matching over single-line regexes.
 3. Add at least one failing fixture (`evals/cases/NN-short-name.sql`) and an entry in `evals/expected.json` with the exact expected rule IDs (including duplicates when one file triggers the same rule twice) and whether it has CRITICAL findings.
 4. Add a clean or fixed counterpart fixture when the rule has an easy false-positive trap, such as keywords inside comments or strings.
 5. Update the rule table in `SKILL.md`, the lock behavior in `references/lock-matrix.md` if relevant, and the README rule table.
@@ -60,7 +60,7 @@ On Windows, use `python` if `python3` is not on PATH.
 - [ ] `python3 evals/validate_skill_spec.py` passes
 - [ ] `python3 evals/run_evals.py` passes with all fixtures matching
 - [ ] `npm ci && npm run build && npm test` passes in `mcp-server/`
-- [ ] `bash -n skills/pg-safe-migrate/scripts/verify_rollback.sh` passes
+- [ ] `bash -n skills/pg-migration-skill/scripts/verify_rollback.sh` passes
 - [ ] README benchmark numbers match the actual eval output
 - [ ] `CHANGELOG.md` updated for user-visible changes
 - [ ] No network calls, telemetry, secrets, or production database URLs added

@@ -9,8 +9,8 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const execFileAsync = promisify(execFile);
-const SERVER_NAME = "pg-safe-migrate";
-const SERVER_VERSION = "0.1.1";
+const SERVER_NAME = "pg-migration-skill";
+const SERVER_VERSION = "0.2.0";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 function findAnalyzer(startDir: string): string {
@@ -19,13 +19,13 @@ function findAnalyzer(startDir: string): string {
   if (fs.existsSync(bundled)) {
     return bundled;
   }
-  // Repository checkout: analyzer lives under skills/pg-safe-migrate/scripts/.
+  // Repository checkout: analyzer lives under skills/pg-migration-skill/scripts/.
   let current = startDir;
   for (let depth = 0; depth < 8; depth += 1) {
     const candidate = path.join(
       current,
       "skills",
-      "pg-safe-migrate",
+      "pg-migration-skill",
       "scripts",
       "analyze_migration.py"
     );
@@ -39,7 +39,7 @@ function findAnalyzer(startDir: string): string {
     current = parent;
   }
   throw new Error(
-    `Could not locate bundled analyze_migration.py in ${startDir} or skills/pg-safe-migrate/scripts/ above it`
+    `Could not locate bundled analyze_migration.py in ${startDir} or skills/pg-migration-skill/scripts/ above it`
   );
 }
 
@@ -71,7 +71,7 @@ type ExecError = {
 };
 
 function pythonCandidates(): string[] {
-  const configured = process.env.PG_SAFE_MIGRATE_PYTHON?.trim();
+  const configured = process.env.PG_MIGRATION_SKILL_PYTHON?.trim();
   if (configured) {
     return [configured];
   }
@@ -107,7 +107,7 @@ async function runAnalyzer(filePath: string): Promise<string> {
   }
 
   throw new Error(
-    `No usable Python interpreter (${candidates.join(", ")}). Set PG_SAFE_MIGRATE_PYTHON. ${lastError?.message ?? ""}`.trim()
+    `No usable Python interpreter (${candidates.join(", ")}). Set PG_MIGRATION_SKILL_PYTHON. ${lastError?.message ?? ""}`.trim()
   );
 }
 

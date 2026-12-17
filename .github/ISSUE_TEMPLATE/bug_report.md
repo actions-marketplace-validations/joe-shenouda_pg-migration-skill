@@ -28,7 +28,7 @@ assignees: ""
 
 ## Environment
 
-- pg-safe-migrate version:
+- pg-migration-skill version:
 - Python version:
 - Node version (for MCP issues):
 - OS:

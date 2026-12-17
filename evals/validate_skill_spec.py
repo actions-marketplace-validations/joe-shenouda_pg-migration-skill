@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS_DIR = ROOT / "skills"
-SKILL_DIR = SKILLS_DIR / "pg-safe-migrate"
+SKILL_DIR = SKILLS_DIR / "pg-migration-skill"
 SKILL_MD = SKILL_DIR / "SKILL.md"
 NETWORK_GATE = re.compile(r"(curl |wget |requests\.|urllib\.request|http\.client|fetch\()")
 LOCAL_REF = re.compile(r"(?:scripts|references|assets)/[A-Za-z0-9._/-]+")

@@ -1,24 +1,26 @@
-# Verify before you install or link this repository
+# Verify before you install or link any repository
 
-This project combines an Agent Skill with an MCP server. Before you connect any young repository, fork, or similarly named project to a coding agent, local IDE, or database tooling, review its source, lint rules, and MCP permissions yourself.
+This guide is general security hygiene for linking an Agent Skill or MCP server to your coding agent, local IDE, or database tooling. It applies to this project, its forks, and any other young or third-party repository. Review source, lint rules, and MCP permissions yourself before granting access.
 
 ## Canonical source
 
-- **Canonical repository:** https://github.com/joe-shenouda/pg-safe-migrate, maintained under the GitHub account `joe-shenouda`.
+- **Canonical repository:** https://github.com/joe-shenouda/pg-migration-skill, maintained under the GitHub account `joe-shenouda`.
 - Releases and tags published in that repository are the only ones maintained by this project.
-- Forks and repositories with similar names are independent third-party code. They are not reviewed, endorsed, or supported by this project.
+- Forks and other repositories, including independent projects with similar names or goals, are third-party code. They are not affiliated with, sponsored by, or verified by this project.
 
-## Similar and lookalike projects
+## Independent projects with similar names or goals
 
-Other independent projects share the `pg-safe-migrate` name or solve a related problem, including:
+The projects below are **independent and unrelated** to this project. They are listed for context only: they are not affiliated with, sponsored by, or verified by this project, and mentioning them is not an endorsement. They may have different code, lint rules, licenses, and MCP permissions.
 
 - `futurekynngh/pg-safe-migrate` - Node.js migration engine with built-in rules, drift detection, and advisory locks.
 - `defnotwig/pg-safe-migrate` - Node.js migration engine with advisory locks, drift detection, checksum verification, lint rules, and a GitHub Action.
-- `adamblansett/pg-migration-guard-mcp` and `saimulhasnain-dev/pg-migration-guard` - Pg Migration Guard MCP server and CLI projects.
+- `adamblansett/pg-migration-guard-mcp` and `saimulhasnain-dev/pg-migration-guard` - independent Pg Migration Guard MCP server and CLI projects.
 
-Established tools in the same space include **Squawk** (`sbdchd/squawk`) for full-AST CI and IDE linting, and **strong_migrations** (`ankane/strong_migrations`) for Rails ActiveRecord migrations.
+Established tools in a related space include **Squawk** (`sbdchd/squawk`) for full-AST CI and IDE linting, and **strong_migrations** (`ankane/strong_migrations`) for Rails ActiveRecord migrations.
 
-Mentioning these projects is not an endorsement. A similar name does not mean the same code, rule set, dependencies, license, or security posture.
+## General security hygiene before linking any repository
+
+The checklist below is general hygiene for any repository, fork, or third-party MCP server. It is not a claim that any project listed above is unsafe.
 
 ## Five-minute review checklist
 
@@ -36,7 +38,7 @@ git log -1 --format="%H %cs %s"
 
 ### 2. Read what the agent will be told
 
-Open `skills/pg-safe-migrate/SKILL.md`, `AGENTS.md`, and the files in `skills/pg-safe-migrate/references/`.
+Open `skills/pg-migration-skill/SKILL.md`, `AGENTS.md`, and the files in `skills/pg-migration-skill/references/`.
 
 Check for instructions that:
 
@@ -50,10 +52,10 @@ Check for instructions that:
 
 ```bash
 # Python imports should be standard library only
-grep -nE "^(import|from) " skills/pg-safe-migrate/scripts/analyze_migration.py
+grep -nE "^(import|from) " skills/pg-migration-skill/scripts/analyze_migration.py
 
 # The analyzer should not contain network, subprocess, or dynamic execution calls
-grep -nE "subprocess|socket|http|urllib|requests|os\.system|eval\(|exec\(" skills/pg-safe-migrate/scripts/analyze_migration.py
+grep -nE "subprocess|socket|http|urllib|requests|os\.system|eval\(|exec\(" skills/pg-migration-skill/scripts/analyze_migration.py
 
 # The skill directory should have no outbound network patterns
 grep -rnE "(curl |wget |requests\.|urllib\.request|http\.client|fetch\()" skills/
@@ -100,7 +102,7 @@ The first command checks the skill specification and scans `skills/` for network
 - Pin tags or commit SHAs in your MCP configuration or deployment scripts.
 - Before updating, read `git diff <old-tag>..<new-tag>` and re-run the local gates.
 - Review lockfile changes under `mcp-server/package-lock.json`; run `npm audit` if your environment allows registry access.
-- If a tool or fork asks for broader permissions than it needs, do not connect it. Revoke existing permissions, remove the configuration, and report concerns privately through the canonical repository's security advisories.
+- If any tool asks for broader permissions than it needs, do not connect it. Revoke existing permissions, remove the configuration, and report security concerns in that project's own repository.
 
 ## What this repository never asks for
 

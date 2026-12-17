@@ -73,10 +73,10 @@ test("MCP server initializes, lists the tool, audits CRITICAL and safe files, an
     const init = await client.request(1, "initialize", {
       protocolVersion: "2025-06-18",
       capabilities: {},
-      clientInfo: { name: "pg-safe-migrate-smoke", version: "0.1.0" },
+      clientInfo: { name: "pg-migration-skill-smoke", version: "0.2.0" },
     });
     assert.ok(!init.error, JSON.stringify(init.error));
-    assert.equal(init.result.serverInfo.name, "pg-safe-migrate");
+    assert.equal(init.result.serverInfo.name, "pg-migration-skill");
     client.send({ jsonrpc: "2.0", method: "notifications/initialized" });
 
     const list = await client.request(2, "tools/list", {});

@@ -1,6 +1,6 @@
 # Evals
 
-This folder contains the deterministic benchmark suite for `pg-safe-migrate`. Everything is local, offline, and reproducible in about a second.
+This folder contains the deterministic benchmark suite for `pg-migration-skill`. Everything is local, offline, and reproducible in about a second.
 
 ## Run It
 
@@ -66,4 +66,4 @@ Fixture 18 intentionally triggers PG001, PG002, PG003, and PG005 twice. Fixture 
 
 ## What Is Not in the Offline Eval
 
-The rollback verifier (`skills/pg-safe-migrate/scripts/verify_rollback.sh`) needs `psql` and a local PostgreSQL server. It is intentionally excluded from the offline eval and from the numbers above. Its syntax can be checked with `bash -n`; full execution requires a local database.
+The rollback verifier (`skills/pg-migration-skill/scripts/verify_rollback.sh`) needs `psql` and a local PostgreSQL server. It is intentionally excluded from the offline eval and from the numbers above. Its syntax can be checked with `bash -n`; full execution requires a local database.

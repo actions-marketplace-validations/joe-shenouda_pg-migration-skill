@@ -1,20 +1,20 @@
 # AGENTS.md
 
 ## Project Overview
-`pg-safe-migrate` ships an open Agent Skill (`skills/pg-safe-migrate/`), a zero-dependency Python analyzer, and a TypeScript MCP v2 server (`mcp-server/`). All analysis is local and read-only.
+`pg-migration-skill` ships an open Agent Skill (`skills/pg-migration-skill/`), a zero-dependency Python analyzer, and a TypeScript MCP v2 server (`mcp-server/`). All analysis is local and read-only.
 
 ## Build & Test Commands
 - Run analyzer evals: `python3 evals/run_evals.py`
 - Validate SKILL.md, references, zero-network gate: `python3 evals/validate_skill_spec.py`
 - Build and smoke-test MCP server: `cd mcp-server && npm ci && npm run build && npm test`
-- Shell syntax check: `bash -n skills/pg-safe-migrate/scripts/verify_rollback.sh`
+- Shell syntax check: `bash -n skills/pg-migration-skill/scripts/verify_rollback.sh`
 - On Windows, use `python` if `python3` is not on PATH.
 
 ## Directory Map
-- `skills/pg-safe-migrate/SKILL.md` - Agent workflow (keep under 300 lines; deep docs go in `references/`)
-- `skills/pg-safe-migrate/scripts/` - Python 3.10+ stdlib analyzer and POSIX Bash rollback checker
-- `skills/pg-safe-migrate/references/` - Lock matrix and expand-and-contract playbooks, loaded on demand
-- `skills/pg-safe-migrate/assets/` - Report template
+- `skills/pg-migration-skill/SKILL.md` - Agent workflow (keep under 300 lines; deep docs go in `references/`)
+- `skills/pg-migration-skill/scripts/` - Python 3.10+ stdlib analyzer and POSIX Bash rollback checker
+- `skills/pg-migration-skill/references/` - Lock matrix and expand-and-contract playbooks, loaded on demand
+- `skills/pg-migration-skill/assets/` - Report template
 - `mcp-server/src/` - TypeScript MCP v2 stdio server (`@modelcontextprotocol/server` + `zod`)
 - `mcp-server/scripts/copy-analyzer.mjs` - Bundles `analyze_migration.py` into `dist/` for the self-contained npm package
 - `mcp-server/test/` - End-to-end stdio smoke test

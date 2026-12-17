@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the pg-safe-migrate fixture suite and compare against a naive baseline.
+"""Run the pg-migration-skill fixture suite and compare against a naive baseline.
 
 Stdlib only. Exits 1 if any fixture disagrees with evals/expected.json.
 """
@@ -15,7 +15,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ANALYZER = ROOT / "skills" / "pg-safe-migrate" / "scripts" / "analyze_migration.py"
+ANALYZER = ROOT / "skills" / "pg-migration-skill" / "scripts" / "analyze_migration.py"
 CASES_DIR = ROOT / "evals" / "cases"
 EXPECTED_PATH = ROOT / "evals" / "expected.json"
 CRITICAL_RULES = {"PG001", "PG002", "PG003", "PG006", "PG007"}

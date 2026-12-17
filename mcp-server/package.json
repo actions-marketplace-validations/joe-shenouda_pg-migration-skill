@@ -1,17 +1,17 @@
 {
-  "name": "pg-safe-migrate-mcp",
-  "version": "0.1.1",
-  "description": "Read-only MCP v2 stdio server that runs the pg-safe-migrate PostgreSQL DDL lock-hazard analyzer locally.",
+  "name": "pg-migration-skill-mcp",
+  "version": "0.2.0",
+  "description": "Read-only MCP v2 stdio server that runs the pg-migration-skill PostgreSQL DDL lock-hazard analyzer locally.",
   "license": "MIT",
   "author": "Joe Shenouda",
-  "homepage": "https://github.com/joe-shenouda/pg-safe-migrate#readme",
+  "homepage": "https://github.com/joe-shenouda/pg-migration-skill#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/joe-shenouda/pg-safe-migrate.git",
+    "url": "git+https://github.com/joe-shenouda/pg-migration-skill.git",
     "directory": "mcp-server"
   },
   "bugs": {
-    "url": "https://github.com/joe-shenouda/pg-safe-migrate/issues"
+    "url": "https://github.com/joe-shenouda/pg-migration-skill/issues"
   },
   "keywords": [
     "postgresql",
@@ -25,7 +25,7 @@
   ],
   "type": "module",
   "bin": {
-    "pg-safe-migrate-mcp": "dist/index.js"
+    "pg-migration-skill-mcp": "dist/index.js"
   },
   "files": [
     "dist",

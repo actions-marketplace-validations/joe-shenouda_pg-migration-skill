@@ -1,5 +1,5 @@
 ---
-name: pg-safe-migrate
+name: pg-migration-skill
 description: Audit, rewrite, and verify PostgreSQL schema migrations for zero-downtime safety. Use when asked to create, review, refactor, or validate SQL, Prisma, Drizzle, Alembic, or Rails migrations, or when modifying production database tables, indexes, constraints, or columns.
 ---
 
