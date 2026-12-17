@@ -55,7 +55,7 @@ The MCP server is published on npm as [`pg-migration-skill-mcp`](https://www.npm
 
 Pin the exact version you reviewed. `npx` downloads the self-contained package (the analyzer, rewriter, runner, and migration finder are bundled in `dist/`) on first run. It requires **Python 3.10+** (`python3` on Linux/macOS, `python` on Windows) and **Node 22.20+**. Set `PG_MIGRATION_SKILL_PYTHON` if Python is not on PATH under one of those names.
 
-> Note: the npm package `pg-migration-skill-mcp` remains at `0.3.0` for the `v0.3.1` release (CI and documentation changes only; see [CHANGELOG.md](CHANGELOG.md)).
+> Note: the npm package `pg-migration-skill-mcp` remains at `0.3.0` (no MCP server changes since v0.3.0).
 
 <details>
 <summary>Prefer to run from a local clone instead?</summary>
