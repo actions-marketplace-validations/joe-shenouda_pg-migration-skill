@@ -110,4 +110,4 @@ The first command checks the skill specification and scans `skills/` for network
 - No telemetry or outbound network calls from `skills/`.
 - No shell-interpolated subprocess calls.
 - No database writes from the analyzer, rewriter, finder, or MCP server.
-- The optional database-touching components are `verify_rollback.sh` and `migrate.py`; both refuse non-local hosts unless explicitly overridden, and the agent skill requires user approval before running them.
+- The optional database-touching components are `verify_rollback.sh` (strictly localhost-only, no remote override) and `migrate.py` (refuses non-local hosts unless `--allow-remote` is explicitly passed); the agent skill requires user approval before running either.

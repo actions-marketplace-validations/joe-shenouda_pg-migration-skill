@@ -116,7 +116,7 @@ jobs:
 
       - name: Smoke-test verify_rollback.sh against live PostgreSQL 17
         env:
-          PG_SAFE_MIGRATE_ADMIN_URL: postgres://postgres:testpassword@127.0.0.1:5432/postgres
+          PG_MIGRATION_SKILL_ADMIN_URL: postgres://postgres:testpassword@127.0.0.1:5432/postgres
         run: |
           set -euo pipefail
           WORK="$(mktemp -d)"

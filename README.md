@@ -175,7 +175,7 @@ python3 evals/run_evals.py
 | Startup context cost | n/a | **~77 tokens** (frontmatter only) |
 | External API keys required | None | **None (100% local)** |
 
-The baseline is a deterministic five-rule, line-by-line regex scanner (the kind of prototype this skill replaces), defined in `evals/run_evals.py` so anyone can audit it. It is not an LLM benchmark. The eval suite measures static rule detection on fixtures; live database components (`verify_rollback.sh` and `migrate.py`) are unit-tested for planning/security logic but require `psql` and a local PostgreSQL server for full execution. See [`evals/README.md`](evals/README.md) for the per-fixture output.
+The baseline is a deterministic five-rule, line-by-line regex scanner (the kind of prototype this skill replaces), defined in `evals/run_evals.py` so anyone can audit it. It is not an LLM benchmark. The eval suite measures static rule detection on fixtures. Live database components are exercised in CI against a PostgreSQL 17 service container (see the `postgres-integration` job), and their pure planning, drift, policy, and host-guard logic is covered by unit tests. See [`evals/README.md`](evals/README.md) for the per-fixture output.
 
 ---
 
@@ -270,43 +270,37 @@ Every tool declares explicit `inputSchema`, `outputSchema`, and `structuredConte
 
 ---
 
-## How This Compares to Other PostgreSQL Migration Tools
+## Read-Only by Default, Opt-In Database Helpers
 
-`pg-migration-skill` does not replace full-AST CI linters like [Squawk](https://github.com/sbdchd/squawk), and it is honest about being a deterministic top-level statement classifier rather than a complete PostgreSQL parser. It targets the step before CI, while an AI coding agent is writing or reviewing the migration, and combines auditing, rewriting, and safe execution in one local toolkit.
+| Layer | Components | Database access |
+| --- | --- | --- |
+| **Strictly read-only** | `analyze_migration.py`, `rewrite_migration.py`, `find_migrations.py`, all 6 MCP tools, and the composite GitHub Action | Never connects to a database; accepts no database URL; no SQL execution |
+| **Opt-in local database execution** | `verify_rollback.sh` (localhost-only, no remote override) and `migrate.py` (localhost by default; non-local requires explicit `--allow-remote`) | Runs only when you manually invoke it with `psql`; never exposed through MCP or auto-run by the Agent Skill |
 
-| Tool | Best used for | Deterministic rules | Agent rewrite playbook | Auto-rewrite | MCP tools | Runtime |
-| --- | --- | --- | --- | --- | --- | --- |
-| [Squawk](https://github.com/sbdchd/squawk) | CI/IDE linting, formatting, language server with full `libpg_query` AST | Yes | No built-in agent workflow | No (diagnostics) | No built-in MCP server documented | Single Rust binary |
-| [strong_migrations](https://github.com/ankane/strong_migrations) | Rails ActiveRecord migrations | Yes | Ruby migration guidance | No | No | Ruby/Rails gem |
-| IndieKit `@indiekitai/pg-safe-migrate` | JS/TS `check` CLI with 15 checks and MCP server | 15 checks | No | No | 3 tools | Node.js |
-| `defnotwig/pg-safe-migrate` / `futurekynngh/pg-safe-migrate` | Node.js migration engine: apply/status, advisory locks, drift, 10 rules, GitHub Action | 10 rules | No | No | No | Node.js + DB driver |
-| `adamblansett/pg-migration-guard-mcp` | Raw SQL lint, safe rewrites, EXPLAIN analysis, pgvector sizing | 12 rules | No | Yes (MCP rewrite) | 5 tools | Node.js |
-| `saimulhasnain-dev/pg-migration-guard` | CLI + MCP server with transaction and PostgreSQL-version flags | 14+ rules | Guidance in findings | No | 2 tools | Node.js |
-| **pg-migration-skill** | Agent-time audit + rewrite + optional safe execution | **15 context-aware rules** | **Yes (`SKILL.md` + references + deterministic rewriter)** | **Yes (CLI + MCP)** | **6 tools** | **Python stdlib analyzer/rewriter/finder; `psql` for runner; Node + Python for MCP** |
+Both database helpers are integration-tested against a live **PostgreSQL 17** service in CI (see the `postgres-integration` job), but they remain opt-in tools: review migration files and use `--dry-run` before applying anything outside local development.
 
-### Advantages Over Every Alternative
+---
 
-1. **Agent-native first:** a progressive-disclosure Agent Skill plus 6 MCP tools plus a deterministic rewriter, not just a linter or just a runner.
-2. **Context-aware rules:** 15 rules, tables created in the same migration are exempted, PG013 recognizes validated-CHECK proofs, explicit or assumed transactions are tracked, and inline suppressions require a written reason.
-3. **Mechanical fixes, not just warnings:** the rewriter returns a unified diff, supports `--write`, and refuses to hide PG003/PG006/PG007-PG015 manual work.
-4. **Execution parity with a safer runner:** advisory lock, SHA-256 drift detection, per-file transaction policy, dry-run, and a localhost-by-default URL guard (`--allow-remote` required otherwise).
-5. **CI-native formats:** GitHub annotations, SARIF 2.1.0, Markdown reports, JSON, `--fail-on` thresholds, config ignores, and a composite GitHub Action.
-6. **Framework discovery:** Prisma and Drizzle migration folder detection, built with a merged community PR.
-7. **Proof over hype:** 40 deterministic fixtures with an auditable baseline, 24 unit tests, no fabricated LLM benchmark, and zero mandatory API keys.
+## How This Compares
 
-**Recommended combo:** use `pg-migration-skill` inside your coding agent to generate and rewrite migrations safely, keep Squawk in CI as a full-grammar AST safety net, and use the optional runner for local or staging execution.
+`pg-migration-skill` does not replace full-AST CI linters like [Squawk](https://github.com/sbdchd/squawk), and it is honest about being a deterministic top-level statement classifier rather than a complete PostgreSQL parser. It targets the step before CI, while an AI coding agent is writing or reviewing the migration, and combines auditing, rewriting, and optional safe execution locally.
+
+| Tool | Best used for | Agent rewrite playbook | Deterministic rules | MCP tools | Runtime |
+| --- | --- | --- | --- | --- | --- |
+| [Squawk](https://github.com/sbdchd/squawk) | CI/IDE linting, formatting, and language server with full `libpg_query` AST | No built-in agent workflow | Yes | No built-in MCP server documented | Single Rust binary |
+| [strong_migrations](https://github.com/ankane/strong_migrations) | Rails ActiveRecord migrations | Ruby migration guidance | Yes | No | Ruby/Rails gem |
+| Raw AI coding agent | Fast migration drafting | No deterministic audit | No | No | Whatever the agent uses |
+| **pg-migration-skill** | Agent-time audit, rewrite, and optional safe execution | **Yes (`SKILL.md` + references + deterministic rewriter)** | **15 context-aware rules** | **6 read-only tools** | **Python stdlib; `psql` only for opt-in runner** |
+
+For a detailed matrix covering additional agent/MCP and PostgreSQL migration projects, see [`docs/comparison.md`](docs/comparison.md). Those projects are independent and unrelated to this repository and are not endorsed or verified here.
 
 ---
 
 ## Independent Projects and Verify-Before-Install
 
-The canonical repository is **https://github.com/joe-shenouda/pg-migration-skill** (GitHub account `joe-shenouda`).
+The canonical repository is **https://github.com/joe-shenouda/pg-migration-skill** (GitHub account `joe-shenouda`). Other independent projects with similar names or goals are listed neutrally in [`docs/comparison.md`](docs/comparison.md); they are not affiliated with, sponsored by, or verified by this project.
 
-Several independent, unrelated projects solve similar problems or use similar names in the PostgreSQL migration space, including `futurekynngh/pg-safe-migrate`, `defnotwig/pg-safe-migrate`, `adamblansett/pg-migration-guard-mcp`, `saimulhasnain-dev/pg-migration-guard`, [Squawk](https://github.com/sbdchd/squawk), and [strong_migrations](https://github.com/ankane/strong_migrations). These projects are **independent and unrelated to this repository**: they are not affiliated with, sponsored by, or verified by this project, and mentioning them is not an endorsement. They may have different code, lint rules, licenses, and MCP permissions.
-
-Separately, as general security hygiene before linking **any** repository (including a fork of this one) to your agent, IDE, or MCP client, review its source, lint rules, dependencies, and MCP permissions. A similar name does not guarantee the same code or security posture.
-
-See [`docs/verify-before-you-install.md`](docs/verify-before-you-install.md) for a five-minute review checklist and the exact commands to inspect `SKILL.md`, the analyzer, the rollback script, and the MCP server before granting access.
+As general security hygiene before linking **any** repository (including a fork of this one) to your agent, IDE, or MCP client, review its source, lint rules, dependencies, and MCP permissions. See [`docs/verify-before-you-install.md`](docs/verify-before-you-install.md) for the five-minute checklist.
 
 ---
 
@@ -321,7 +315,7 @@ See [`docs/verify-before-you-install.md`](docs/verify-before-you-install.md) for
 | Gemini CLI / Antigravity | Supported via `npx skills add` | Supported |
 | Windsurf | Supported via `npx skills add` | Supported |
 
-The Agent Skill uses only the standard `name` and `description` frontmatter and the `skills/<name>/SKILL.md` layout. The MCP server uses `@modelcontextprotocol/server` v2 and stdio. CI validates the skill, runs 40 fixtures and 24 unit tests, builds the MCP server, and runs an end-to-end stdio smoke test covering all six tools; individual IDE clients are not each tested in this repository.
+The Agent Skill uses only the standard `name` and `description` frontmatter and the `skills/<name>/SKILL.md` layout. The MCP server uses `@modelcontextprotocol/server` v2 and stdio. CI validates the skill, runs 40 fixtures and 24 unit tests, builds the MCP server, runs an end-to-end stdio smoke test covering all six tools, self-tests the composite GitHub Action, and runs live PostgreSQL 17 integration jobs; individual IDE clients are not each tested in this repository.
 
 ---
 
@@ -330,9 +324,9 @@ The Agent Skill uses only the standard `name` and `description` frontmatter and 
 - **100% local execution:** zero telemetry, zero network calls from skill files, and zero mandatory API keys. CI enforces a zero-network pattern gate over `skills/` on every push and pull request.
 - **Read-only analyzer, rewriter, and MCP server:** the analyzer parses SQL text and never connects to a database or executes SQL. The rewriter never writes files unless `--write` is passed and never writes from MCP. The MCP server speaks stdio only, spawns bundled Python scripts with argument arrays (no shell), returns typed structured results, and accepts no database URL.
 - **Suppression requires a reason:** inline `ignore-next-line` directives without `reason: ...` do nothing, and CLI/config ignores are explicit and auditable.
-- **Guarded database components:** `verify_rollback.sh` and `migrate.py` are opt-in, local-first, and refuse non-local hosts unless `--allow-remote` is passed explicitly. Review migration files before running them; SQL can have side effects beyond the target schema.
+- **Opt-in database execution separated from read-only tools:** `analyze_migration.py`, `rewrite_migration.py`, `find_migrations.py`, all six MCP tools, and the composite GitHub Action never connect to a database. Only `verify_rollback.sh` (strictly localhost-only, no remote override) and `migrate.py` (localhost by default; non-local requires explicit `--allow-remote`) execute SQL through `psql`, and only when manually invoked. Both are live-tested against PostgreSQL 17 in CI. Review migration files before running them; SQL can have side effects beyond the target schema.
 - **Canonical-source and lookalike guidance:** [`docs/verify-before-you-install.md`](docs/verify-before-you-install.md) lists what to inspect in this repo or any fork before connecting it locally. See also [`SECURITY.md`](SECURITY.md) for the full policy and threat model.
-- **CI-audited:** every push and pull request validates the skill frontmatter and size budget, scans `skills/` for network patterns, runs all 40 fixtures, runs 24 unit tests, builds the MCP server, and executes the stdio smoke test.
+- **CI-audited:** every push and pull request validates the skill, scans `skills/` for network patterns, runs all 40 fixtures and 24 unit tests, builds and tests the MCP server, self-tests the composite GitHub Action on clean and expected-failure fixtures, and runs live PostgreSQL 17 integration for `migrate.py` (status/up/verify, CONCURRENTLY transaction policy, drift refusal) and `verify_rollback.sh`.
 
 ---
 
@@ -376,6 +370,7 @@ pg-migration-skill/
 │   ├── test_*.py                      # unit tests
 │   └── cases/ (40 .sql fixtures)
 ├── docs/
+│   ├── comparison.md
 │   ├── verify-before-you-install.md
 │   └── assets/
 │       ├── demo.gif

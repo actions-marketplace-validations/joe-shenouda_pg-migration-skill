@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- CI job `postgres-integration` running against a live PostgreSQL 17 service: tests `migrate.py` status/up/verify, second-run idempotency, CONCURRENTLY transaction auto-policy, checksum drift refusal, and `verify_rollback.sh` up/down/up.
+- CI job `test-composite-action` that invokes the local composite `action.yml` on clean fixtures (expect pass) and a failing fixture (expect fail).
+
+### Changed
+
+- README front page keeps the competitor matrix focused on Squawk, strong_migrations, raw AI agents, and pg-migration-skill; the broader ecosystem matrix moved to `docs/comparison.md`.
+- Added an explicit "Read-Only by Default, Opt-In Database Helpers" section to README and clarified SECURITY.md, docs/verify-before-you-install.md, and evals/README.md: only `verify_rollback.sh` (localhost-only) and `migrate.py` (localhost by default, `--allow-remote` required otherwise) execute SQL; all other tools are strictly read-only.
+
+### Fixed
+
+- `migrate.py` now accepts `--db` as an alias for `--database`.
+- Fixed the CI rollback step to use the renamed `PG_MIGRATION_SKILL_ADMIN_URL` environment variable.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added

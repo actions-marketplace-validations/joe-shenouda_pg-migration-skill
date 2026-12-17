@@ -74,4 +74,4 @@ Fixture 18 intentionally triggers PG001, PG002, PG003, and PG005 twice. Fixture 
 
 ## What Is Not in the Offline Eval
 
-The rollback verifier (`verify_rollback.sh`) and migration runner (`migrate.py`) need `psql` and a local PostgreSQL server. They are intentionally excluded from the live database eval and from the numbers above. Their pure planning, drift, transaction-policy, host-guard, and script-building logic is covered by `evals/test_migrate.py`; full apply execution requires a local database.
+The rollback verifier (`verify_rollback.sh`) and migration runner (`migrate.py`) need `psql` and a PostgreSQL server, so they are intentionally excluded from the offline fixture eval and from the numbers above. Their pure planning, drift, transaction-policy, host-guard, and script-building logic is covered by `evals/test_migrate.py`, and both are exercised against a live PostgreSQL 17 service in the CI `postgres-integration` job.
