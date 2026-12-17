@@ -10,6 +10,7 @@ Follow this exact 4-step procedure whenever creating or reviewing a PostgreSQL m
 ## Step 1: Run Deterministic Lock Hazard Analysis
 
 Do not rely on visual inspection alone. From this skill's directory, run the bundled analyzer on every target migration file:
+If the target `.sql` file path is not specified, first run `python3 scripts/find_migrations.py --root <project-root>` to locate generated Prisma or Drizzle SQL migrations, then pass each discovered `.sql` file to `scripts/analyze_migration.py`.
 
 ```bash
 python3 scripts/analyze_migration.py <path/to/migration.sql> --format json
