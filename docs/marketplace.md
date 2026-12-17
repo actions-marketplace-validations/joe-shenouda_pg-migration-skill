@@ -1,32 +1,23 @@
-# GitHub Marketplace listing notes
+# GitHub Marketplace listing
 
-`pg-migration-skill` is a composite GitHub Action at the repository root (`action.yml`).
+`pg-migration-skill` is published on the GitHub Marketplace: https://github.com/marketplace/actions/pg-migration-skill
 
-## Metadata status
+## Listing details
 
-- Public repository: yes
-- Single root `action.yml`: yes (`name`, `description`, `author`, branding icon `shield`, colour `blue`)
-- Action name `pg-migration-skill`: no existing Marketplace listing found at https://github.com/marketplace/actions/pg-migration-skill
-- Actions used by the composite action are pinned to commit SHAs
+- Latest Marketplace version: `v0.3.2`
+- Type: composite GitHub Action at the repository root (`action.yml`)
 - Categories: primary **Code quality**, secondary **Security**
+- Branding: shield, blue
+- Action steps and workflows are pinned to commit SHAs
+- Install snippet:
+  ```yaml
+  - uses: joe-shenouda/pg-migration-skill@v0.3.2
+  ```
 
-## Publishing steps (repository owner, GitHub web UI)
+## Release checklist for future versions
 
-1. Open `action.yml` on GitHub and click **Draft a release** from the Marketplace banner (or edit an existing release).
-2. Under **Release Action**, select **Publish this Action to the GitHub Marketplace**.
-3. If the checkbox is disabled, accept the GitHub Marketplace Developer Agreement (repository owner only).
-4. Select **Primary Category: Code quality** and **Secondary Category: Security**.
-5. Confirm the tag (for example `v0.3.1` or a newer release tag) and title, then click **Publish release** with two-factor authentication.
-
-GitHub does not expose Marketplace listing creation through the REST API; this final step needs the owner's browser session, agreement acceptance and 2FA.
-
-## After publishing
-
-- Add the Marketplace badge and install link to the README.
-- Verify the listing at https://github.com/marketplace/actions/pg-migration-skill.
-
-## Release checklist
-
-- CI on `main` passes: skill spec, evals, unit tests, MCP build/test, live PostgreSQL 17 integration and composite Action self-test.
-- `action.yml` metadata validates on the release form.
-- Version tag matches the README Action snippet; npm package version stays documented in `CHANGELOG.md` and README.
+1. Ensure CI on `main` is green: skill spec, 40 evals, unit tests, MCP build/audit/test, live PostgreSQL 17 integration and composite Action self-test.
+2. Confirm `action.yml` metadata is unchanged or valid, and pin any new actions to commit SHAs.
+3. Create a release with a semantic version tag (for example `v0.3.3`).
+4. Edit the release, tick **Publish this release to the GitHub Marketplace**, keep categories **Code quality** / **Security**, and click **Update release** with two-factor authentication.
+5. Verify https://github.com/marketplace/actions/pg-migration-skill shows the new version and update the install snippet in README.

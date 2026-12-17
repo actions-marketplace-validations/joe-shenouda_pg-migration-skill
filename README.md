@@ -12,6 +12,7 @@ An open **Agent Skill** (`SKILL.md`) + **MCP Server** (6 tools) + deterministic 
 [![npm](https://img.shields.io/npm/v/pg-migration-skill-mcp.svg)](https://www.npmjs.com/package/pg-migration-skill-mcp)
 [![CI](https://github.com/joe-shenouda/pg-migration-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/joe-shenouda/pg-migration-skill/actions)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/joe-shenouda/pg-migration-skill/badge)](https://securityscorecards.dev/viewer/?uri=github.com/joe-shenouda/pg-migration-skill)
+[![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-pg--migration--skill-blue.svg)](https://github.com/marketplace/actions/pg-migration-skill)
 
 ![pg-migration-skill catching a blocking lock and rewriting it safely](docs/assets/demo.gif)
 
@@ -108,7 +109,7 @@ python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --con
 Use the repository as a composite GitHub Action:
 
 ```yaml
-- uses: joe-shenouda/pg-migration-skill@v0.3.1
+- uses: joe-shenouda/pg-migration-skill@v0.3.2
   with:
     paths: prisma/migrations drizzle
     fail-on: high
@@ -119,7 +120,13 @@ Use the repository as a composite GitHub Action:
 
 ### GitHub Marketplace
 
-This composite Action is prepared for a GitHub Marketplace listing (primary category: **Code quality**, secondary: **Security**). Once published from the release page, install it from the Marketplace or use the versioned snippet above. See [docs/marketplace.md](docs/marketplace.md) for the metadata validation and release checklist.
+Install the composite Action from the [GitHub Marketplace](https://github.com/marketplace/actions/pg-migration-skill) (primary category **Code quality**, secondary **Security**, latest version **v0.3.2**), or use the versioned snippet above:
+
+```yaml
+- uses: joe-shenouda/pg-migration-skill@v0.3.2
+```
+
+See [docs/marketplace.md](docs/marketplace.md) for the release checklist used for future versions.
 
 ---
 
