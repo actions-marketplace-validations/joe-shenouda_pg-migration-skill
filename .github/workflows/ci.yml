@@ -35,6 +35,9 @@ jobs:
       - name: Run deterministic analyzer evals
         run: python3 evals/run_evals.py
 
+      - name: Run unit tests
+        run: python3 -m unittest discover -s evals -p "test_*.py" -v
+
   build-mcp-server:
     runs-on: ubuntu-latest
     defaults:

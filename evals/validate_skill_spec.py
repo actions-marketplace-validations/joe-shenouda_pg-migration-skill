@@ -81,6 +81,8 @@ def main() -> int:
     for path in sorted(SKILLS_DIR.rglob("*")):
         if not path.is_file():
             continue
+        if "__pycache__" in path.parts or path.suffix == ".pyc":
+            continue
         try:
             content = path.read_text(encoding="utf-8")
         except UnicodeDecodeError:

@@ -2,33 +2,31 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { spawn } from "node:child_process";
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const execFileAsync = promisify(execFile);
 const SERVER_NAME = "pg-migration-skill";
-const SERVER_VERSION = "0.2.0";
+const SERVER_VERSION = "0.3.0";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
-function findAnalyzer(startDir: string): string {
-  // Published npm package: analyzer is bundled next to dist/index.js.
-  const bundled = path.join(startDir, "analyze_migration.py");
+const SCRIPT_NAMES = [
+  "analyze_migration.py",
+  "rewrite_migration.py",
+  "migrate.py",
+  "find_migrations.py",
+] as const;
+type ScriptName = (typeof SCRIPT_NAMES)[number];
+
+function findScript(scriptName: ScriptName): string {
+  const bundled = path.join(HERE, scriptName);
   if (fs.existsSync(bundled)) {
     return bundled;
   }
-  // Repository checkout: analyzer lives under skills/pg-migration-skill/scripts/.
-  let current = startDir;
+  let current = HERE;
   for (let depth = 0; depth < 8; depth += 1) {
-    const candidate = path.join(
-      current,
-      "skills",
-      "pg-migration-skill",
-      "scripts",
-      "analyze_migration.py"
-    );
+    const candidate = path.join(current, "skills", "pg-migration-skill", "scripts", scriptName);
     if (fs.existsSync(candidate)) {
       return candidate;
     }
@@ -39,11 +37,16 @@ function findAnalyzer(startDir: string): string {
     current = parent;
   }
   throw new Error(
-    `Could not locate bundled analyze_migration.py in ${startDir} or skills/pg-migration-skill/scripts/ above it`
+    "Could not locate bundled " + scriptName + " in " + HERE + " or skills/pg-migration-skill/scripts/ above it"
   );
 }
 
-const ANALYZER_PATH = findAnalyzer(HERE);
+const SCRIPTS: Record<ScriptName, string> = {
+  "analyze_migration.py": findScript("analyze_migration.py"),
+  "rewrite_migration.py": findScript("rewrite_migration.py"),
+  "migrate.py": findScript("migrate.py"),
+  "find_migrations.py": findScript("find_migrations.py"),
+};
 
 const FindingSchema = z.object({
   rule_id: z.string(),
@@ -60,15 +63,66 @@ const AuditOutputSchema = z.object({
   findings: z.array(FindingSchema),
 });
 
-type Finding = z.infer<typeof FindingSchema>;
-type AnalyzerPayload = { file?: string; count: number; findings: Finding[] };
+const FileAuditSchema = z.object({
+  file: z.string(),
+  count: z.number().int(),
+  findings: z.array(FindingSchema),
+});
 
-type ExecError = {
-  code?: number | string;
-  stdout?: string;
-  stderr?: string;
-  message?: string;
-};
+const ScanOutputSchema = z.object({
+  safe: z.boolean(),
+  files_scanned: z.number().int(),
+  total_findings: z.number().int(),
+  critical: z.number().int(),
+  high: z.number().int(),
+  warn: z.number().int(),
+  files: z.array(FileAuditSchema),
+});
+
+const AppliedFixSchema = z.object({
+  line: z.number().int(),
+  rule_id: z.string(),
+  action: z.string(),
+});
+
+const RewriteOutputSchema = z.object({
+  changed: z.boolean(),
+  applied_fixes: z.array(AppliedFixSchema),
+  remaining_count: z.number().int(),
+  remaining_findings: z.array(FindingSchema),
+  safe: z.boolean(),
+  rewritten_sql: z.string(),
+  unified_diff: z.string(),
+});
+
+const RuleSchema = z.object({
+  rule_id: z.string(),
+  title: z.string(),
+  severity: z.enum(["CRITICAL", "HIGH", "WARN"]),
+  summary: z.string(),
+  remediation: z.string(),
+});
+
+const RulesOutputSchema = z.object({
+  version: z.string(),
+  rules: z.array(RuleSchema),
+});
+
+const FoundMigrationSchema = z.object({
+  path: z.string(),
+  tool: z.string(),
+});
+
+const FindMigrationsOutputSchema = z.object({
+  root: z.string(),
+  tools: z.array(z.string()),
+  count: z.number().int(),
+  migrations: z.array(FoundMigrationSchema),
+});
+
+type Finding = z.infer<typeof FindingSchema>;
+type FileAudit = z.infer<typeof FileAuditSchema>;
+type RunResult = { code: number | null; stdout: string; stderr: string };
 
 function pythonCandidates(): string[] {
   const configured = process.env.PG_MIGRATION_SKILL_PYTHON?.trim();
@@ -78,77 +132,217 @@ function pythonCandidates(): string[] {
   return process.platform === "win32" ? ["python", "python3"] : ["python3", "python"];
 }
 
-async function runAnalyzer(filePath: string): Promise<string> {
-  const candidates = pythonCandidates();
-  let lastError: ExecError | undefined;
+function spawnPython(python: string, script: string, args: string[], input?: string): Promise<RunResult> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(python, [script, ...args], {
+      stdio: ["pipe", "pipe", "pipe"],
+      windowsHide: true,
+    });
+    let stdout = "";
+    let stderr = "";
+    let settled = false;
+    const MAX_OUTPUT = 32 * 1024 * 1024;
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => {
+      if (stdout.length < MAX_OUTPUT) stdout += chunk;
+    });
+    child.stderr.on("data", (chunk: string) => {
+      if (stderr.length < MAX_OUTPUT) stderr += chunk;
+    });
+    child.on("error", (error) => {
+      if (!settled) {
+        settled = true;
+        reject(error);
+      }
+    });
+    child.on("close", (code) => {
+      if (!settled) {
+        settled = true;
+        resolve({ code, stdout, stderr });
+      }
+    });
+    if (input !== undefined) {
+      child.stdin.end(input, "utf8");
+    } else {
+      child.stdin.end();
+    }
+  });
+}
 
+async function runPython(scriptName: ScriptName, args: string[], input?: string): Promise<RunResult> {
+  const candidates = pythonCandidates();
+  let lastError: NodeJS.ErrnoException | undefined;
   for (let index = 0; index < candidates.length; index += 1) {
     const python = candidates[index] as string;
     try {
-      const result = await execFileAsync(
-        python,
-        [ANALYZER_PATH, filePath, "--format", "json"],
-        { encoding: "utf8", maxBuffer: 10 * 1024 * 1024, windowsHide: true }
-      );
-      return result.stdout;
+      return await spawnPython(python, SCRIPTS[scriptName], args, input);
     } catch (error: unknown) {
-      const execError = error as ExecError;
-      if (execError.code === 1 && typeof execError.stdout === "string" && execError.stdout.trim()) {
-        // Exit code 1 means CRITICAL findings exist; stdout is still valid JSON.
-        return execError.stdout;
-      }
+      const execError = error as NodeJS.ErrnoException;
       if (execError.code === "ENOENT" && index < candidates.length - 1) {
         lastError = execError;
         continue;
       }
-      const detail = execError.stderr?.trim() || execError.message || "Unknown analyzer error";
-      throw new Error(`Analyzer failed (${python}): ${detail}`);
+      throw new Error("Python execution failed (" + python + "): " + (execError.message || String(error)));
     }
   }
-
   throw new Error(
-    `No usable Python interpreter (${candidates.join(", ")}). Set PG_MIGRATION_SKILL_PYTHON. ${lastError?.message ?? ""}`.trim()
+    "No usable Python interpreter (" + candidates.join(", ") + "). Set PG_MIGRATION_SKILL_PYTHON. " +
+      (lastError?.message ?? "")
   );
 }
 
+function parseJson<T>(result: RunResult, label: string): T {
+  if (!result.stdout.trim()) {
+    throw new Error(
+      label + " failed (exit " + String(result.code) + "): " + (result.stderr.trim() || "no output")
+    );
+  }
+  try {
+    return JSON.parse(result.stdout) as T;
+  } catch {
+    throw new Error(
+      label + " returned invalid JSON (exit " + String(result.code) + "): " +
+        (result.stderr.trim() || result.stdout.slice(0, 300))
+    );
+  }
+}
+
+type AnalyzerPayload = { file?: string; count: number; findings: Finding[] };
+type RewritePayload = {
+  changed: boolean;
+  applied_fixes: { line: number; rule_id: string; action: string }[];
+  remaining_count: number;
+  remaining_findings: Finding[];
+  safe: boolean;
+  rewritten_sql: string;
+  unified_diff: string;
+};
+type RulesPayload = { version: string; rules: z.infer<typeof RuleSchema>[] };
+type FoundPayload = z.infer<typeof FindMigrationsOutputSchema>;
+
+function auditFromPayload(parsed: AnalyzerPayload): { safe: boolean; count: number; findings: Finding[] } {
+  if (!parsed || !Array.isArray(parsed.findings)) {
+    throw new Error("Analyzer returned an unexpected payload");
+  }
+  return {
+    safe: !parsed.findings.some((finding) => finding.severity === "CRITICAL"),
+    count: parsed.count,
+    findings: parsed.findings,
+  };
+}
+
+const READ_ONLY_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+};
+
 function createServer(): McpServer {
-  const server = new McpServer({
-    name: SERVER_NAME,
-    version: SERVER_VERSION,
-  });
+  const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
 
   server.registerTool(
     "audit_migration_sql",
     {
-      title: "Audit PostgreSQL Migration SQL",
+      title: "Audit PostgreSQL Migration File",
       description:
-        "Statically inspects a local PostgreSQL migration file for blocking locks, table rewrites, transaction-invalid concurrent indexes, breaking column changes, and missing lock_timeout guards. Read-only; never executes SQL.",
+        "Statically inspects a local PostgreSQL .sql migration file for blocking locks, table rewrites, transaction-invalid concurrent indexes, breaking column changes, destructive statements, and missing lock_timeout guards. Read-only; never executes SQL.",
       inputSchema: z.object({
-        filePath: z
-          .string()
-          .min(1)
-          .describe("Path to the local .sql migration file to inspect (absolute path recommended)"),
+        filePath: z.string().min(1).describe("Path to the local .sql migration file (absolute path recommended)"),
       }),
       outputSchema: AuditOutputSchema,
-      annotations: {
-        readOnlyHint: true,
-        destructiveHint: false,
-        idempotentHint: true,
-        openWorldHint: false,
-      },
+      annotations: READ_ONLY_ANNOTATIONS,
     },
     async ({ filePath }) => {
-      const resolvedFile = path.resolve(filePath);
       try {
-        const stdout = await runAnalyzer(resolvedFile);
-        const parsed = JSON.parse(stdout) as AnalyzerPayload;
-        if (!parsed || !Array.isArray(parsed.findings)) {
-          throw new Error("Analyzer returned an unexpected payload");
+        const resolvedFile = path.resolve(filePath);
+        const result = await runPython("analyze_migration.py", [resolvedFile, "--format", "json"]);
+        if (result.code === 2) {
+          throw new Error(result.stderr.trim() || "Analyzer input error");
         }
+        const structuredContent = auditFromPayload(parseJson<AnalyzerPayload>(result, "Analyzer"));
+        return {
+          content: [{ type: "text" as const, text: JSON.stringify(structuredContent, null, 2) }],
+          structuredContent,
+        };
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("[" + SERVER_NAME + "] audit_migration_sql failed:", message);
+        return { isError: true as const, content: [{ type: "text" as const, text: "Audit error: " + message }] };
+      }
+    }
+  );
+
+  server.registerTool(
+    "lint_migration_sql",
+    {
+      title: "Lint Raw PostgreSQL Migration SQL",
+      description:
+        "Runs the same 15 deterministic lock-hazard rules on raw SQL text. Optionally assumes the migration runner wraps the script in a transaction so CONCURRENTLY statements are flagged as PG006. Read-only.",
+      inputSchema: z.object({
+        sql: z.string().min(1).describe("PostgreSQL migration SQL text to analyze"),
+        assumeTransaction: z
+          .boolean()
+          .optional()
+          .describe("Treat the script as wrapped in a transaction (flags CONCURRENTLY as PG006)"),
+      }),
+      outputSchema: AuditOutputSchema,
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    async ({ sql, assumeTransaction }) => {
+      try {
+        const args = ["-", "--format", "json"];
+        if (assumeTransaction) args.push("--assume-transaction");
+        const result = await runPython("analyze_migration.py", args, sql);
+        if (result.code === 2) {
+          throw new Error(result.stderr.trim() || "Analyzer input error");
+        }
+        const structuredContent = auditFromPayload(parseJson<AnalyzerPayload>(result, "Analyzer"));
+        return {
+          content: [{ type: "text" as const, text: JSON.stringify(structuredContent, null, 2) }],
+          structuredContent,
+        };
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("[" + SERVER_NAME + "] lint_migration_sql failed:", message);
+        return { isError: true as const, content: [{ type: "text" as const, text: "Audit error: " + message }] };
+      }
+    }
+  );
+
+  server.registerTool(
+    "scan_migrations_directory",
+    {
+      title: "Scan Migrations Directory",
+      description:
+        "Recursively finds .sql files in a directory (skipping .git, node_modules, virtualenvs, dist, and build) and audits each one with all 15 rules. Read-only.",
+      inputSchema: z.object({
+        directory: z.string().min(1).describe("Directory containing .sql migration files (absolute path recommended)"),
+      }),
+      outputSchema: ScanOutputSchema,
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    async ({ directory }) => {
+      try {
+        const resolvedDir = path.resolve(directory);
+        const result = await runPython("analyze_migration.py", [resolvedDir, "--format", "json", "--fail-on", "never"]);
+        if (result.code === 2) {
+          throw new Error(result.stderr.trim() || "Analyzer input error");
+        }
+        const parsed = parseJson<AnalyzerPayload & { files?: FileAudit[] }>(result, "Analyzer");
+        const files: FileAudit[] = Array.isArray(parsed.files)
+          ? parsed.files.map((item) => ({ file: item.file, count: item.count, findings: item.findings }))
+          : [{ file: parsed.file ?? resolvedDir, count: parsed.count, findings: parsed.findings }];
+        const allFindings = files.flatMap((item) => item.findings);
         const structuredContent = {
-          safe: !parsed.findings.some((finding) => finding.severity === "CRITICAL"),
-          count: parsed.count,
-          findings: parsed.findings,
+          safe: !allFindings.some((f) => f.severity === "CRITICAL"),
+          files_scanned: files.length,
+          total_findings: allFindings.length,
+          critical: allFindings.filter((f) => f.severity === "CRITICAL").length,
+          high: allFindings.filter((f) => f.severity === "HIGH").length,
+          warn: allFindings.filter((f) => f.severity === "WARN").length,
+          files,
         };
         return {
           content: [{ type: "text" as const, text: JSON.stringify(structuredContent, null, 2) }],
@@ -156,11 +350,132 @@ function createServer(): McpServer {
         };
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
-        console.error(`[${SERVER_NAME}] Audit failed:`, message);
-        return {
-          isError: true as const,
-          content: [{ type: "text" as const, text: `Audit error: ${message}` }],
+        console.error("[" + SERVER_NAME + "] scan_migrations_directory failed:", message);
+        return { isError: true as const, content: [{ type: "text" as const, text: "Scan error: " + message }] };
+      }
+    }
+  );
+
+  server.registerTool(
+    "rewrite_migration_sql",
+    {
+      title: "Rewrite Safe PostgreSQL Migration",
+      description:
+        "Deterministically applies mechanical zero-downtime fixes (CONCURRENTLY for indexes, NOT VALID for CHECK/FOREIGN KEY constraints, lock_timeout header) to raw SQL or a local file and returns the rewritten SQL, applied fixes, and remaining manual findings. Does not modify files. Read-only.",
+      inputSchema: z.object({
+        filePath: z.string().min(1).optional().describe("Path to a local .sql file to rewrite"),
+        sql: z.string().optional().describe("Raw SQL text to rewrite instead of a file"),
+      }),
+      outputSchema: RewriteOutputSchema,
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    async ({ filePath, sql }) => {
+      try {
+        if ((filePath ? 1 : 0) + (sql ? 1 : 0) !== 1) {
+          throw new Error("Provide exactly one of filePath or sql");
+        }
+        let result: RunResult;
+        if (filePath) {
+          result = await runPython("rewrite_migration.py", [path.resolve(filePath), "--format", "json"]);
+        } else {
+          result = await runPython("rewrite_migration.py", ["-", "--format", "json"], sql);
+        }
+        if (result.code === 2) {
+          throw new Error(result.stderr.trim() || "Rewriter input error");
+        }
+        const parsed = parseJson<RewritePayload>(result, "Rewriter");
+        const structuredContent = {
+          changed: parsed.changed,
+          applied_fixes: parsed.applied_fixes.map((fix) => ({
+            line: fix.line,
+            rule_id: fix.rule_id,
+            action: fix.action,
+          })),
+          remaining_count: parsed.remaining_count,
+          remaining_findings: parsed.remaining_findings,
+          safe: parsed.safe,
+          rewritten_sql: parsed.rewritten_sql,
+          unified_diff: parsed.unified_diff,
         };
+        return {
+          content: [{ type: "text" as const, text: JSON.stringify(structuredContent, null, 2) }],
+          structuredContent,
+        };
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("[" + SERVER_NAME + "] rewrite_migration_sql failed:", message);
+        return { isError: true as const, content: [{ type: "text" as const, text: "Rewrite error: " + message }] };
+      }
+    }
+  );
+
+  server.registerTool(
+    "list_migration_rules",
+    {
+      title: "List Migration Rules",
+      description:
+        "Lists all deterministic PostgreSQL migration rules (PG001-PG015) with severity, summary, and remediation. Optionally filter to a single rule ID. Read-only.",
+      inputSchema: z.object({
+        ruleId: z.string().optional().describe("Optional rule ID to explain, for example PG006"),
+      }),
+      outputSchema: RulesOutputSchema,
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    async ({ ruleId }) => {
+      try {
+        const result = await runPython("analyze_migration.py", ["--list-rules", "--format", "json"]);
+        const parsed = parseJson<RulesPayload>(result, "Rule list");
+        let rules = parsed.rules;
+        if (ruleId) {
+          const wanted = ruleId.trim().toUpperCase();
+          rules = rules.filter((rule) => rule.rule_id.toUpperCase() === wanted);
+        }
+        const structuredContent = { version: parsed.version, rules };
+        return {
+          content: [{ type: "text" as const, text: JSON.stringify(structuredContent, null, 2) }],
+          structuredContent,
+        };
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("[" + SERVER_NAME + "] list_migration_rules failed:", message);
+        return { isError: true as const, content: [{ type: "text" as const, text: "Rule list error: " + message }] };
+      }
+    }
+  );
+
+  server.registerTool(
+    "find_migration_files",
+    {
+      title: "Find Prisma and Drizzle Migrations",
+      description:
+        "Safely discovers generated SQL migration files in conventional Prisma (prisma/migrations) and Drizzle (drizzle, src/db/migrations, db/migrations) folders under a project root. Read-only.",
+      inputSchema: z.object({
+        root: z.string().min(1).describe("Project root directory to scan (absolute path recommended)"),
+      }),
+      outputSchema: FindMigrationsOutputSchema,
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    async ({ root }) => {
+      try {
+        const result = await runPython("find_migrations.py", ["--root", path.resolve(root)]);
+        if (result.code !== 0) {
+          throw new Error(result.stderr.trim() || result.stdout.trim() || "Migration discovery failed");
+        }
+        const parsed = parseJson<FoundPayload>(result, "Migration finder");
+        const structuredContent = {
+          root: parsed.root,
+          tools: parsed.tools,
+          count: parsed.count,
+          migrations: parsed.migrations.map((item) => ({ path: item.path, tool: item.tool })),
+        };
+        return {
+          content: [{ type: "text" as const, text: JSON.stringify(structuredContent, null, 2) }],
+          structuredContent,
+        };
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("[" + SERVER_NAME + "] find_migration_files failed:", message);
+        return { isError: true as const, content: [{ type: "text" as const, text: "Find error: " + message }] };
       }
     }
   );
@@ -168,11 +483,11 @@ function createServer(): McpServer {
   return server;
 }
 
-console.error(`[${SERVER_NAME}] MCP server v${SERVER_VERSION} listening on stdio (local, read-only)`);
+console.error("[" + SERVER_NAME + "] MCP server v" + SERVER_VERSION + " listening on stdio (local, read-only)");
 
 const handle = serveStdio(createServer, {
   onerror: (error) => {
-    console.error(`[${SERVER_NAME}] Transport error:`, error.message);
+    console.error("[" + SERVER_NAME + "] Transport error:", error.message);
   },
 });
 

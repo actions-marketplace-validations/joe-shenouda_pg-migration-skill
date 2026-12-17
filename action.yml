@@ -1,0 +1,50 @@
+name: pg-migration-skill
+description: Audit PostgreSQL migrations for lock hazards with 15 deterministic rules.
+author: Joe Shenouda
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  paths:
+    description: SQL files or directories to audit (space-separated paths supported)
+    required: false
+    default: migrations
+  fail-on:
+    description: Minimum severity that fails the check (critical, high, warn, never)
+    required: false
+    default: high
+  format:
+    description: Output format (github, text, markdown, json, sarif)
+    required: false
+    default: github
+  ignore:
+    description: Comma-separated rule IDs to ignore (for example PG005 or PG004,PG005)
+    required: false
+    default: ""
+  assume-transaction:
+    description: Treat each file as wrapped in a transaction (flags CONCURRENTLY as PG006)
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Run pg-migration-skill
+      shell: bash
+      env:
+        PGMS_PATHS: ${{ inputs.paths }}
+        PGMS_FAIL_ON: ${{ inputs.fail-on }}
+        PGMS_FORMAT: ${{ inputs.format }}
+        PGMS_IGNORE: ${{ inputs.ignore }}
+        PGMS_ASSUME_TX: ${{ inputs.assume-transaction }}
+      run: |
+        set -euo pipefail
+        read -r -a path_args <<< "$PGMS_PATHS"
+        extra_args=()
+        if [ -n "$PGMS_IGNORE" ]; then extra_args+=(--ignore "$PGMS_IGNORE"); fi
+        if [ "$PGMS_ASSUME_TX" = "true" ]; then extra_args+=(--assume-transaction); fi
+        python3 "${{ github.action_path }}/skills/pg-migration-skill/scripts/analyze_migration.py" "${path_args[@]}" --format "$PGMS_FORMAT" --fail-on "$PGMS_FAIL_ON" "${extra_args[@]}"

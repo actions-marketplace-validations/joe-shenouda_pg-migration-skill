@@ -1,6 +1,6 @@
 # Zero-downtime patterns (expand and contract)
 
-Use these playbooks when the analyzer reports PG002, PG003, PG007, or PG008. The common idea: every database change must be compatible with the previous and next application release.
+Use these playbooks when the analyzer reports PG002, PG003, PG007, PG008, or PG009 through PG015. The common idea: every database change must be compatible with the previous and next application release.
 
 ## 1. Concurrent index build
 
@@ -146,3 +146,42 @@ bash scripts/verify_rollback.sh path/to/up.sql path/to/down.sql
 ```
 
 The script refuses non-local hosts, creates a uniquely named local database, runs up, down, and up again, and drops the database on exit. It requires `psql`.
+
+
+## 9. Destructive drops, TRUNCATE, and unbounded writes
+
+- **DROP TABLE (PG009):** stop reading and writing the table in an earlier release, archive or back up the data, wait at least one deployment and rollback window, then drop it in a dedicated migration with `SET lock_timeout = '2s';`. Prefer renaming to an archive schema before deletion if storage policy allows.
+- **TRUNCATE (PG010):** prefer a batched `DELETE` with a deterministic predicate, committing between batches and throttling for replication lag. If truncation is required, schedule a maintenance window, verify a backup, and set `lock_timeout`.
+- **UPDATE/DELETE without WHERE (PG011):**
+
+```sql
+-- Instead of: UPDATE accounts SET frozen = true;
+-- Process primary-key ranges in separate transactions.
+UPDATE accounts
+SET frozen = true
+WHERE id BETWEEN 100000 AND 109999
+  AND frozen IS DISTINCT FROM true;
+```
+
+  Add a matching index on the range column if needed, monitor replication lag and lock waits, and make the job resumable.
+
+## 10. REINDEX and VACUUM FULL / CLUSTER
+
+- Use `REINDEX INDEX CONCURRENTLY idx_name;` or `REINDEX TABLE CONCURRENTLY table_name;` outside a transaction block. `REINDEX` and `REINDEX CONCURRENTLY` cannot run inside a transaction when concurrent mode is requested.
+- For bloat, prefer plain `VACUUM` or an online rewrite tool such as `pg_repack`. If `VACUUM FULL` or `CLUSTER` is unavoidable, schedule a maintenance window with a short `lock_timeout`, monitor active queries, and budget for double disk space.
+
+## 11. SERIAL and stored generated columns on existing tables
+
+Avoid `ADD COLUMN id SERIAL` or `ADD COLUMN x int GENERATED ALWAYS AS (...) STORED` on a large table: both rewrite the table under ACCESS EXCLUSIVE.
+
+```sql
+-- Expand
+ALTER TABLE events ADD COLUMN seq BIGINT;
+CREATE SEQUENCE IF NOT EXISTS events_seq_seq OWNED BY events.seq;
+
+-- Backfill in batches, then set the default separately (non-volatile default is metadata-only on PG11+).
+ALTER TABLE events ALTER COLUMN seq SET DEFAULT nextval('events_seq_seq');
+
+-- For computed values, write them from application code or a batched job;
+-- add NOT NULL only after a validated CHECK proves no NULLs remain.
+```

@@ -138,5 +138,89 @@
   "25-drop-index-concurrently.sql": {
     "critical": false,
     "rules": []
+  },
+  "26-drop-table.sql": {
+    "critical": true,
+    "rules": [
+      "PG009"
+    ]
+  },
+  "27-truncate-table.sql": {
+    "critical": true,
+    "rules": [
+      "PG010"
+    ]
+  },
+  "28-update-without-where.sql": {
+    "critical": false,
+    "rules": [
+      "PG011"
+    ]
+  },
+  "29-add-not-null-column-no-default.sql": {
+    "critical": false,
+    "rules": [
+      "PG012"
+    ]
+  },
+  "30-set-not-null-without-proof.sql": {
+    "critical": false,
+    "rules": [
+      "PG013"
+    ]
+  },
+  "31-set-not-null-with-valid-check.sql": {
+    "critical": false,
+    "rules": []
+  },
+  "32-reindex-non-concurrent.sql": {
+    "critical": false,
+    "rules": [
+      "PG014"
+    ]
+  },
+  "33-vacuum-full.sql": {
+    "critical": false,
+    "rules": [
+      "PG015"
+    ]
+  },
+  "34-cluster-table.sql": {
+    "critical": false,
+    "rules": [
+      "PG015"
+    ]
+  },
+  "35-create-table-then-alter-safe.sql": {
+    "critical": false,
+    "rules": []
+  },
+  "36-add-column-serial.sql": {
+    "critical": true,
+    "rules": [
+      "PG007"
+    ]
+  },
+  "37-add-column-generated-stored.sql": {
+    "critical": true,
+    "rules": [
+      "PG007"
+    ]
+  },
+  "38-not-null-constraint-without-not-valid.sql": {
+    "critical": true,
+    "rules": [
+      "PG002"
+    ]
+  },
+  "39-inline-suppression-reason.sql": {
+    "critical": false,
+    "rules": []
+  },
+  "40-delete-without-where.sql": {
+    "critical": false,
+    "rules": [
+      "PG011"
+    ]
   }
 }

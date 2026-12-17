@@ -1,6 +1,6 @@
 # PostgreSQL DDL lock matrix
 
-This reference supports PG001 through PG008 and targets PostgreSQL 14 through 18. Lock levels describe the strongest lock taken on the altered table unless noted. Always confirm behavior for your PostgreSQL version and workload.
+This reference supports PG001 through PG015 and targets PostgreSQL 14 through 18. Lock levels describe the strongest lock taken on the altered table unless noted. Always confirm behavior for your PostgreSQL version and workload.
 
 ## Quick matrix
 
@@ -23,6 +23,12 @@ This reference supports PG001 through PG008 and targets PostgreSQL 14 through 18
 | `ADD UNIQUE / PRIMARY KEY` | ACCESS EXCLUSIVE | All reads and writes | Builds the backing index in place. Prefer `CREATE UNIQUE INDEX CONCURRENTLY` then `USING INDEX`. |
 | `VALIDATE CONSTRAINT` | SHARE UPDATE EXCLUSIVE | Other DDL and maintenance; DML still runs | Scans the table without blocking writes. Takes ROW SHARE on a referenced table for a FK. |
 | `DROP COLUMN` / `RENAME COLUMN` / `RENAME TO` | ACCESS EXCLUSIVE | All reads and writes | Metadata-only but breaks application versions that still reference the old name. |
+| `DROP TABLE` | ACCESS EXCLUSIVE | All reads and writes; dependent objects | Irreversible data loss; breaks running code that still references the table. |
+| `TRUNCATE` | ACCESS EXCLUSIVE | All reads and writes | Fast but irreversible without a backup; not easily batched or throttled. |
+| `UPDATE` / `DELETE` without `WHERE` | ROW EXCLUSIVE (plus row locks until commit) | Concurrent writes to the same rows | Full-table write in one transaction; long locks, WAL spikes, and replication lag. |
+| `ADD COLUMN ... NOT NULL` without `DEFAULT` | ACCESS EXCLUSIVE | All reads and writes | Fails immediately on any non-empty table; add nullable, backfill, then set NOT NULL. |
+| `REINDEX` (non-concurrent) | SHARE / ACCESS EXCLUSIVE depending on form | Writes; some forms also block reads using the index | Rebuilds the index in place. Use `REINDEX INDEX/TABLE ... CONCURRENTLY` outside a transaction. |
+| `VACUUM FULL` / `CLUSTER` | ACCESS EXCLUSIVE | All reads and writes | Rewrites the entire table and holds the lock for the whole run. |
 | `SET lock_timeout` | None on tables | Nothing | Makes a blocked DDL statement fail after the given interval instead of waiting indefinitely. |
 
 ## Why lock_timeout prevents an outage

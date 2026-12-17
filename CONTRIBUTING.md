@@ -23,6 +23,7 @@ Run the checks:
 ```bash
 python3 evals/validate_skill_spec.py
 python3 evals/run_evals.py
+python3 -m unittest discover -s evals -p "test_*.py" -v
 bash -n skills/pg-migration-skill/scripts/verify_rollback.sh
 cd mcp-server && npm ci && npm run build && npm test
 ```
@@ -31,7 +32,7 @@ On Windows, use `python` if `python3` is not on PATH.
 
 ## How to Add a New Detection Rule
 
-1. Pick the next free rule ID (currently `PG009`).
+1. Pick the next free rule ID (currently `PG016`). Update `RULE_CATALOG` in `analyze_migration.py` as well as the rule logic and `SKILL.md`.
 2. Implement the rule in `skills/pg-migration-skill/scripts/analyze_migration.py`. Keep it deterministic and stdlib-only. Prefer statement-aware matching over single-line regexes.
 3. Add at least one failing fixture (`evals/cases/NN-short-name.sql`) and an entry in `evals/expected.json` with the exact expected rule IDs (including duplicates when one file triggers the same rule twice) and whether it has CRITICAL findings.
 4. Add a clean or fixed counterpart fixture when the rule has an easy false-positive trap, such as keywords inside comments or strings.
@@ -50,15 +51,17 @@ On Windows, use `python` if `python3` is not on PATH.
 - Keep the tool read-only and stdio-only.
 - Every tool must declare an explicit `inputSchema`, an `outputSchema`, and return matching `structuredContent`.
 - Keep `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: false` accurate; update annotations only if behavior genuinely changes.
-- Run `npm test` after `npm run build`; the smoke test launches the compiled server and calls it over stdio.
-- `npm run build` must bundle `analyze_migration.py` into `dist/` via `scripts/copy-analyzer.mjs`; the published npm package must work without a repository clone.
-- Run `npm pack --dry-run` before a release and confirm `dist/index.js`, `dist/analyze_migration.py`, `README.md`, and `LICENSE` are included.
+- Run `npm test` after `npm run build`; the smoke test launches the compiled server and calls all six tools over stdio.
+- Add explicit `inputSchema`, `outputSchema`, and `structuredContent` for every new MCP tool; keep annotations read-only and never add database or network access to the MCP server.
+- `npm run build` must bundle all Python helper scripts into `dist/` via `scripts/copy-scripts.mjs`; the published npm package must work without a repository clone.
+- Run `npm pack --dry-run` before a release and confirm `dist/index.js`, all bundled Python scripts, `README.md`, and `LICENSE` are included.
 - Do not commit `node_modules/` or `dist/`.
 
 ## Pull Request Checklist
 
 - [ ] `python3 evals/validate_skill_spec.py` passes
 - [ ] `python3 evals/run_evals.py` passes with all fixtures matching
+- [ ] `python3 -m unittest discover -s evals -p "test_*.py"` passes
 - [ ] `npm ci && npm run build && npm test` passes in `mcp-server/`
 - [ ] `bash -n skills/pg-migration-skill/scripts/verify_rollback.sh` passes
 - [ ] README benchmark numbers match the actual eval output

@@ -61,16 +61,16 @@ grep -nE "subprocess|socket|http|urllib|requests|os\.system|eval\(|exec\(" skill
 grep -rnE "(curl |wget |requests\.|urllib\.request|http\.client|fetch\()" skills/
 ```
 
-The third command should print nothing. For `verify_rollback.sh`, confirm that it refuses non-local hosts, uses randomized temporary database names, and drops only that database on exit. Never run it against production or shared SQL files you have not reviewed.
+The third command should print nothing. For `verify_rollback.sh`, confirm that it refuses non-local hosts, uses randomized temporary database names, and drops only that database on exit. For `migrate.py`, confirm that it refuses non-local URLs unless `--allow-remote` is passed, takes an advisory lock, checks SHA-256 drift before applying, and supports `--dry-run`. For `rewrite_migration.py`, confirm that it writes files only with `--write`. Never run database helpers against production or SQL files you have not reviewed.
 
 ### 4. Review the MCP server and its permissions
 
 Open `mcp-server/src/index.ts` and confirm:
 
-- only the intended tools are registered (this project registers one: `audit_migration_sql`);
+- only the six documented read-only tools are registered: `audit_migration_sql`, `lint_migration_sql`, `scan_migrations_directory`, `rewrite_migration_sql`, `list_migration_rules`, and `find_migration_files`;
 - `inputSchema`, `outputSchema`, and `structuredContent` match what the tool actually returns;
 - annotations say `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: false`;
-- the only child process is `execFile` calling the bundled `analyze_migration.py` with an argument array (no shell);
+- child processes only call bundled Python scripts with argument arrays (no shell); the database runner `migrate.py` is not exposed over MCP;
 - there are no database URLs, API keys, network clients, or `console.log()` calls on stdout.
 
 ```bash
@@ -109,5 +109,5 @@ The first command checks the skill specification and scans `skills/` for network
 - No cloud API keys, npm publish tokens, or database URLs for the analyzer, skill, or `audit_migration_sql` tool.
 - No telemetry or outbound network calls from `skills/`.
 - No shell-interpolated subprocess calls.
-- No database writes from the analyzer or MCP server.
-- The only optional database-touching component is `verify_rollback.sh`, which must only be pointed at localhost and migration files you trust.
+- No database writes from the analyzer, rewriter, finder, or MCP server.
+- The optional database-touching components are `verify_rollback.sh` and `migrate.py`; both refuse non-local hosts unless explicitly overridden, and the agent skill requires user approval before running them.

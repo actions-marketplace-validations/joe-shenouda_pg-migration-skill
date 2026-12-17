@@ -4,6 +4,30 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
+### Added
+
+- Seven new deterministic rules: PG009 DROP TABLE, PG010 TRUNCATE, PG011 full-table UPDATE/DELETE without WHERE, PG012 ADD COLUMN NOT NULL without DEFAULT, PG013 SET NOT NULL without validated-CHECK proof, PG014 blocking REINDEX, and PG015 VACUUM FULL/CLUSTER (15 rules total).
+- Context-aware analysis: tables created earlier in the same migration are exempt from later table-level hazards; PG013 recognizes validated CHECK (col IS NOT NULL) proofs; PG007 now covers SERIAL and stored generated columns; PG002 covers PostgreSQL 18 NOT NULL table constraints.
+- Multi-path/directory scanning, stdin input, `--fail-on critical|high|warn|never`, `--assume-transaction`, `--ignore`, `--config` JSON, `--list-rules`, and `--version`.
+- New output formats: SARIF 2.1.0, GitHub workflow annotations, and Markdown reports alongside JSON and text.
+- Inline suppressions with mandatory reasons: `-- pg-migration-skill: ignore-next-line PG001 reason: ...`.
+- Deterministic auto-rewriter `rewrite_migration.py` (CONCURRENTLY for indexes, NOT VALID for CHECK/FOREIGN KEY constraints, lock_timeout header) with diff/JSON/text output, opt-in `--write`, and remaining-findings tracking.
+- Optional safe migration runner `migrate.py`: PostgreSQL advisory lock, SHA-256 checksum drift detection, `status`/`verify`/`up` commands, `--dry-run`, `--tx auto|always|never`, and localhost-by-default URL guard.
+- Prisma and Drizzle migration discovery via `find_migrations.py`, merged from community PR #4 by @emrygt3452-gif.
+- Composite GitHub Action at `action.yml` with configurable paths, fail-on, format, ignore, and assume-transaction inputs.
+- Expanded MCP server to 6 read-only tools: `audit_migration_sql`, `lint_migration_sql`, `scan_migrations_directory`, `rewrite_migration_sql`, `list_migration_rules`, and `find_migration_files`.
+- 15 new fixtures (40 total) and 24 Python unit tests covering analyzer rules, CLI formats, rewriter, runner planning/drift logic, and migration discovery.
+- Expanded README with a full competitor feature matrix, advantages list, auto-rewrite and runner documentation, and GitHub Action/CI examples.
+
+### Changed
+
+- Repository, skill, MCP server, and npm package renamed to `pg-migration-skill` / `pg-migration-skill-mcp` (v0.2.0) and now updated to 0.3.0 with refreshed npm README.
+- README Option B leads with `npx -y pg-migration-skill-mcp@0.3.0`; local-clone instructions remain in a collapsible block.
+- CI now also runs `python3 -m unittest discover -s evals -p "test_*.py"`.
+- Benchmark numbers updated: analyzer 40/40 verdicts, 34/34 expected rule detections, 10/10 clean fixtures, 0 extra findings.
+
 ## [0.2.0] - 2026-12-17
 
 ### Changed
