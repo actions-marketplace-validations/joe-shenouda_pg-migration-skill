@@ -118,15 +118,7 @@ Use the repository as a composite GitHub Action:
 
 `--format json|text|sarif|github|markdown` are supported, along with `--fail-on critical|high|warn|never`, `--assume-transaction`, `--ignore`, `--config`, `--list-rules`, and `-` for stdin. Default `--fail-on` is `critical`, preserving backward-compatible exit codes: `0` below threshold, `1` at/above threshold, `2` usage or config error.
 
-### GitHub Marketplace
-
-Install the composite Action from the [GitHub Marketplace](https://github.com/marketplace/actions/pg-migration-skill) (primary category **Code quality**, secondary **Security**, latest version **v0.3.2**), or use the versioned snippet above:
-
-```yaml
-- uses: joe-shenouda/pg-migration-skill@v0.3.2
-```
-
-See [docs/marketplace.md](docs/marketplace.md) for the release checklist used for future versions.
+Also available on the [GitHub Marketplace](https://github.com/marketplace/actions/pg-migration-skill) (`code-quality`, `security`).
 
 ---
 
