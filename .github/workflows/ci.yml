@@ -1,0 +1,53 @@
+name: CI - Skill Spec, Evals & MCP Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-skill-and-evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify SKILL.md frontmatter, references & token budget
+        run: python3 evals/validate_skill_spec.py
+
+      - name: Security check - forbid hidden network exfiltration in skills
+        run: |
+          if grep -rnE "(curl |wget |requests\.|urllib\.request|http\.client|fetch\()" skills/; then
+            echo "ERROR: Unexpected outbound network call pattern detected in skills/"
+            exit 1
+          fi
+          echo "Security scan passed: zero outbound network patterns in skills/"
+
+      - name: Run deterministic analyzer evals
+        run: python3 evals/run_evals.py
+
+  build-mcp-server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mcp-server/package-lock.json
+
+      - run: npm ci
+      - run: npm run build
+      - run: npm test

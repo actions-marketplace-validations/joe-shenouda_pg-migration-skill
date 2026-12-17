@@ -1,0 +1,41 @@
+# Security Policy
+
+## Supported Versions
+
+| Version | Supported |
+| --- | --- |
+| 0.1.x | Yes |
+
+## Reporting a Vulnerability
+
+Please report security issues privately through GitHub Security Advisories:
+
+https://github.com/joe-shenouda/pg-safe-migrate/security/advisories/new
+
+Do not open a public issue for an exploitable problem. Include the affected file or tool, a minimal reproduction, and the impact you believe it has. This is a volunteer open-source project, so response times are best effort.
+
+## Security Model: Local-Only by Design
+
+- **Skill files make no network calls.** `skills/` contains Python, Bash, and Markdown only. The analyzer uses the Python standard library and never opens a network connection, sends telemetry, or reads environment credentials.
+- **CI enforces a zero-network gate.** Every push and pull request scans `skills/` for outbound network patterns. A match fails the build.
+- **Static and read-only analysis.** `analyze_migration.py` reads one local file as text, classifies its top-level SQL statements, prints findings, and exits. It never executes SQL and never connects to a database.
+- **Read-only MCP server.** The server speaks stdio only, exposes one tool (`audit_migration_sql`), spawns the bundled analyzer with `execFile` and an argument array, and returns `outputSchema`-validated structured results. It takes no database URL, writes no files, and logs only to stderr.
+- **Local-only rollback verification.** `verify_rollback.sh` requires explicit invocation and `psql`. It refuses any host other than `localhost`, `127.0.0.1`, or `::1`, creates a uniquely named temporary database, and drops it on exit. It still executes the SQL in the two files you pass, so only run reviewed migration files.
+- **No secrets required.** The project asks for no API keys, tokens, or cloud credentials.
+
+## Known Boundaries and Threat Model
+
+- The SQL analyzer is a statement classifier, not a complete PostgreSQL parser. It handles comments, quoted strings and identifiers, dollar-quoted bodies, multi-line statements, top-level semicolons, and explicit transaction state for the rules it documents. Dynamic SQL inside `DO` blocks or function bodies is not inspected. Do not treat a clean result as proof that a migration is safe.
+- The MCP tool echoes up to 160 characters of each flagged statement back to the caller. Point it only at migration files you are willing to share with your agent client.
+- `verify_rollback.sh` runs everything in the supplied up and down files against a temporary local database. Review those files first; SQL can have side effects beyond the target schema.
+- Non-PostgreSQL dialects and non-SQL ORM sources (Prisma schema files, Python Alembic scripts, Ruby Rails migrations) are out of scope. Render them to SQL first.
+- Prompt injection inside SQL comments is ignored by the analyzer, but coding agents should still treat migration files as untrusted input.
+
+## CI Security Checks
+
+The workflow in `.github/workflows/ci.yml` runs with read-only repository permissions and performs:
+
+1. SKILL.md frontmatter, line count, reference existence, and startup-size validation.
+2. A zero-network pattern scan over `skills/`.
+3. All deterministic analyzer evals.
+4. MCP server dependency install, TypeScript build, and stdio smoke test.

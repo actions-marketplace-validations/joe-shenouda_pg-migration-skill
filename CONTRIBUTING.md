@@ -1,0 +1,68 @@
+# Contributing to pg-safe-migrate
+
+Thanks for helping make database migrations safer. Bug reports, new rules, fixtures, and documentation fixes are all welcome.
+
+## Ground Rules
+
+- Everything in `skills/` and `mcp-server/` must run locally, be read-only, and require no cloud API keys or telemetry.
+- Python code under `skills/` uses the standard library only (Python 3.10+).
+- No `console.log()` in `mcp-server/src/`; stdout belongs to MCP JSON-RPC. Use `console.error()`.
+- `SKILL.md` stays lean: frontmatter has only `name` and `description` (under 600 characters total), and the file stays under 300 lines. Deep material goes in `references/` or `assets/`.
+- Never include real production data, hostnames, credentials, or destructive SQL targeted at a live system in fixtures.
+
+## Development Setup
+
+Requirements:
+
+- Python 3.10 or newer
+- Node.js 22.20 or newer and npm
+- Optional: `psql` and a local PostgreSQL server to exercise `verify_rollback.sh`
+
+Run the checks:
+
+```bash
+python3 evals/validate_skill_spec.py
+python3 evals/run_evals.py
+bash -n skills/pg-safe-migrate/scripts/verify_rollback.sh
+cd mcp-server && npm ci && npm run build && npm test
+```
+
+On Windows, use `python` if `python3` is not on PATH.
+
+## How to Add a New Detection Rule
+
+1. Pick the next free rule ID (currently `PG009`).
+2. Implement the rule in `skills/pg-safe-migrate/scripts/analyze_migration.py`. Keep it deterministic and stdlib-only. Prefer statement-aware matching over single-line regexes.
+3. Add at least one failing fixture (`evals/cases/NN-short-name.sql`) and an entry in `evals/expected.json` with the exact expected rule IDs (including duplicates when one file triggers the same rule twice) and whether it has CRITICAL findings.
+4. Add a clean or fixed counterpart fixture when the rule has an easy false-positive trap, such as keywords inside comments or strings.
+5. Update the rule table in `SKILL.md`, the lock behavior in `references/lock-matrix.md` if relevant, and the README rule table.
+6. Run `python3 evals/run_evals.py`. If the benchmark numbers in `README.md` or `evals/README.md` changed, update them to the exact output. Never hand-edit numbers without re-running the suite.
+7. Add an entry under `[Unreleased]` in `CHANGELOG.md`.
+
+## How to Add a Fixture or Fix a Bug
+
+- Fixtures are numbered SQL files in `evals/cases/` and must be registered in `evals/expected.json`.
+- A bug fix should add a regression fixture that fails before the fix and passes after it.
+- Keep fixtures minimal and focused on one behavior so failures are easy to diagnose.
+
+## MCP Server Changes
+
+- Keep the tool read-only and stdio-only.
+- Every tool must declare an explicit `inputSchema`, an `outputSchema`, and return matching `structuredContent`.
+- Keep `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: false` accurate; update annotations only if behavior genuinely changes.
+- Run `npm test` after `npm run build`; the smoke test launches the compiled server and calls it over stdio.
+- Do not commit `node_modules/` or `dist/`.
+
+## Pull Request Checklist
+
+- [ ] `python3 evals/validate_skill_spec.py` passes
+- [ ] `python3 evals/run_evals.py` passes with all fixtures matching
+- [ ] `npm ci && npm run build && npm test` passes in `mcp-server/`
+- [ ] `bash -n skills/pg-safe-migrate/scripts/verify_rollback.sh` passes
+- [ ] README benchmark numbers match the actual eval output
+- [ ] `CHANGELOG.md` updated for user-visible changes
+- [ ] No network calls, telemetry, secrets, or production database URLs added
+
+## Good First Issues
+
+Look for issues labeled `good first issue`, such as MySQL/Vitess online DDL support, Prisma and Drizzle folder auto-detection, or optional read-only catalog inspection.

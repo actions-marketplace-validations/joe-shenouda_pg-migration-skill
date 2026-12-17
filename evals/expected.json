@@ -1,0 +1,142 @@
+{
+  "01-blocking-index.sql": {
+    "critical": true,
+    "rules": [
+      "PG001"
+    ]
+  },
+  "02-blocking-unique-index-multiline.sql": {
+    "critical": true,
+    "rules": [
+      "PG001"
+    ]
+  },
+  "03-create-index-if-not-exists.sql": {
+    "critical": true,
+    "rules": [
+      "PG001"
+    ]
+  },
+  "04-constraint-without-not-valid.sql": {
+    "critical": true,
+    "rules": [
+      "PG002"
+    ]
+  },
+  "05-multiline-foreign-key.sql": {
+    "critical": true,
+    "rules": [
+      "PG002"
+    ]
+  },
+  "06-multiple-constraints.sql": {
+    "critical": true,
+    "rules": [
+      "PG002"
+    ]
+  },
+  "07-add-primary-key.sql": {
+    "critical": true,
+    "rules": [
+      "PG002"
+    ]
+  },
+  "08-column-type-int-to-bigint.sql": {
+    "critical": true,
+    "rules": [
+      "PG003"
+    ]
+  },
+  "09-column-type-set-data-type.sql": {
+    "critical": true,
+    "rules": [
+      "PG003"
+    ]
+  },
+  "10-drop-index.sql": {
+    "critical": false,
+    "rules": [
+      "PG004"
+    ]
+  },
+  "11-drop-index-if-exists.sql": {
+    "critical": false,
+    "rules": [
+      "PG004"
+    ]
+  },
+  "12-alter-without-lock-timeout.sql": {
+    "critical": false,
+    "rules": [
+      "PG005"
+    ]
+  },
+  "13-concurrently-inside-transaction.sql": {
+    "critical": true,
+    "rules": [
+      "PG006"
+    ]
+  },
+  "14-drop-index-concurrently-in-transaction.sql": {
+    "critical": true,
+    "rules": [
+      "PG006"
+    ]
+  },
+  "15-volatile-default.sql": {
+    "critical": true,
+    "rules": [
+      "PG007"
+    ]
+  },
+  "16-drop-column-breaking.sql": {
+    "critical": false,
+    "rules": [
+      "PG008"
+    ]
+  },
+  "17-rename-column-breaking.sql": {
+    "critical": false,
+    "rules": [
+      "PG008"
+    ]
+  },
+  "18-legacy-combined-migration.sql": {
+    "critical": true,
+    "rules": [
+      "PG001",
+      "PG002",
+      "PG003",
+      "PG005",
+      "PG005"
+    ]
+  },
+  "19-commented-out-hazards.sql": {
+    "critical": false,
+    "rules": []
+  },
+  "20-concurrent-index-outside-tx.sql": {
+    "critical": false,
+    "rules": []
+  },
+  "21-valid-check-constraint.sql": {
+    "critical": false,
+    "rules": []
+  },
+  "22-valid-fk-constraint.sql": {
+    "critical": false,
+    "rules": []
+  },
+  "23-add-nullable-column-with-timeout.sql": {
+    "critical": false,
+    "rules": []
+  },
+  "24-constant-default.sql": {
+    "critical": false,
+    "rules": []
+  },
+  "25-drop-index-concurrently.sql": {
+    "critical": false,
+    "rules": []
+  }
+}
