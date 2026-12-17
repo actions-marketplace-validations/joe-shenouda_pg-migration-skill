@@ -353,17 +353,23 @@ def analyze_sql(sql: str) -> list[Finding]:
                         "Add the constraint with NOT VALID first, then run "
                         "ALTER TABLE ... VALIDATE CONSTRAINT ... as a separate statement."
                     )
+                    lock_level = (
+                        "ACCESS EXCLUSIVE (validates existing rows while blocking)"
+                        if con_type == "CHECK"
+                        else "SHARE ROW EXCLUSIVE (blocks writes; validates existing rows)"
+                    )
                 else:
                     remediation = (
                         "Build the index first with CREATE UNIQUE INDEX CONCURRENTLY, "
                         "then attach it with ALTER TABLE ... ADD CONSTRAINT ... USING INDEX. "
                         "NOT VALID is not supported for this constraint type."
                     )
+                    lock_level = "ACCESS EXCLUSIVE (builds index while blocking)"
                 findings.append(
                     _finding(
                         "PG002",
                         "CRITICAL",
-                        "ACCESS EXCLUSIVE (validates existing rows while blocking)",
+                        lock_level,
                         line,
                         statement,
                         remediation,
@@ -376,11 +382,14 @@ def analyze_sql(sql: str) -> list[Finding]:
                     _finding(
                         "PG003",
                         "CRITICAL",
-                        "ACCESS EXCLUSIVE (table rewrite / index rebuild risk)",
+                        "ACCESS EXCLUSIVE (table rewrite / index rebuild review)",
                         line,
                         statement,
-                        "Use expand-and-contract: add a new column, dual-write, backfill in "
-                        "batches, then switch reads and remove the old column.",
+                        "Review the cast before deploying. Binary-coercible widenings such as "
+                        "varchar(50) to varchar(100) or text may avoid a heap rewrite but still "
+                        "take ACCESS EXCLUSIVE and may rebuild indexes. True rewrites such as "
+                        "integer to bigint need expand-and-contract: add a new column, dual-write, "
+                        "backfill in batches, switch reads, then remove the old column.",
                     )
                 )
 

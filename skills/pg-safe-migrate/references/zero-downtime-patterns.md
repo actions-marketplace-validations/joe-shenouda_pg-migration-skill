@@ -29,7 +29,32 @@ SET lock_timeout = '2s';
 ALTER TABLE orders VALIDATE CONSTRAINT orders_total_positive;
 ```
 
-For a foreign key, verify that the referenced side has a suitable unique index before validating.
+The initial `ADD CHECK ... NOT VALID` takes ACCESS EXCLUSIVE briefly; `ADD FOREIGN KEY ... NOT VALID` takes SHARE ROW EXCLUSIVE, which still blocks writes but allows SELECT. For a foreign key, verify that the referenced side has a suitable unique index before validating.
+
+### NOT NULL constraints
+
+On PostgreSQL 18+, add `NOT NULL` as a table constraint with `NOT VALID`, then validate it separately:
+
+```sql
+-- PostgreSQL 18+
+SET lock_timeout = '2s';
+ALTER TABLE orders
+  ADD CONSTRAINT orders_customer_id_not_null NOT NULL customer_id NOT VALID;
+ALTER TABLE orders VALIDATE CONSTRAINT orders_customer_id_not_null;
+```
+
+On PostgreSQL 14 through 17, use a validated CHECK constraint as proof, then set NOT NULL:
+
+```sql
+SET lock_timeout = '2s';
+ALTER TABLE orders
+  ADD CONSTRAINT orders_customer_id_not_null CHECK (customer_id IS NOT NULL) NOT VALID;
+ALTER TABLE orders VALIDATE CONSTRAINT orders_customer_id_not_null;
+ALTER TABLE orders ALTER COLUMN customer_id SET NOT NULL;
+ALTER TABLE orders DROP CONSTRAINT orders_customer_id_not_null;
+```
+
+When a valid CHECK constraint proves that no NULLs exist, `SET NOT NULL` can skip its table scan. Drop the temporary CHECK only after the NOT NULL constraint is in place.
 
 ## 3. UNIQUE and PRIMARY KEY constraints
 
@@ -49,6 +74,8 @@ If migration 1 leaves an INVALID index, drop it concurrently and retry before mi
 ## 4. Column type change: expand, migrate, contract
 
 Example: change `events.id` from `INTEGER` to `BIGINT` or a text column to a richer type.
+
+Note: binary-coercible widenings such as `varchar(50)` to `varchar(100)` or `text` may avoid a heap rewrite, but still take ACCESS EXCLUSIVE and may rebuild indexes. Review those casts with a short `lock_timeout`; use the full expand-and-contract pattern below for real rewrites such as `integer` to `bigint`.
 
 1. **Expand**
    - Add a new nullable column with the target type.
@@ -92,7 +119,7 @@ ALTER TABLE sessions ALTER COLUMN token SET DEFAULT gen_random_uuid();
 ALTER TABLE sessions ALTER COLUMN token SET NOT NULL;
 ```
 
-For `SET NOT NULL`, validate a `CHECK (token IS NOT NULL)` constraint first on PostgreSQL 12+; the planner can use that proof to skip the scan, then drop the temporary CHECK constraint.
+For `SET NOT NULL` on PostgreSQL 14 through 17, validate a `CHECK (token IS NOT NULL)` constraint first, then set NOT NULL and drop the temporary CHECK; the planner can use that proof to skip the scan. On PostgreSQL 18+, you can add `NOT NULL` as a table constraint with `NOT VALID` and validate it separately (see section 2).
 
 ## 6. Dropping or renaming a column
 

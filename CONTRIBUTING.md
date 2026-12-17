@@ -51,6 +51,8 @@ On Windows, use `python` if `python3` is not on PATH.
 - Every tool must declare an explicit `inputSchema`, an `outputSchema`, and return matching `structuredContent`.
 - Keep `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: false` accurate; update annotations only if behavior genuinely changes.
 - Run `npm test` after `npm run build`; the smoke test launches the compiled server and calls it over stdio.
+- `npm run build` must bundle `analyze_migration.py` into `dist/` via `scripts/copy-analyzer.mjs`; the published npm package must work without a repository clone.
+- Run `npm pack --dry-run` before a release and confirm `dist/index.js`, `dist/analyze_migration.py`, `README.md`, and `LICENSE` are included.
 - Do not commit `node_modules/` or `dist/`.
 
 ## Pull Request Checklist
@@ -62,6 +64,12 @@ On Windows, use `python` if `python3` is not on PATH.
 - [ ] README benchmark numbers match the actual eval output
 - [ ] `CHANGELOG.md` updated for user-visible changes
 - [ ] No network calls, telemetry, secrets, or production database URLs added
+
+## Release Notes
+
+- Bump the version in `mcp-server/package.json` and `SERVER_VERSION` in `mcp-server/src/index.ts`, then refresh `mcp-server/package-lock.json`.
+- Update `CHANGELOG.md` and tag a release from the canonical repository only.
+- Publishing the MCP server to npm requires an npm login or token with publish rights to the package; never commit tokens or put them in repository files.
 
 ## Good First Issues
 

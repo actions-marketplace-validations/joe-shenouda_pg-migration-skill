@@ -23,6 +23,22 @@ Do not open a public issue for an exploitable problem. Include the affected file
 - **Local-only rollback verification.** `verify_rollback.sh` requires explicit invocation and `psql`. It refuses any host other than `localhost`, `127.0.0.1`, or `::1`, creates a uniquely named temporary database, and drops it on exit. It still executes the SQL in the two files you pass, so only run reviewed migration files.
 - **No secrets required.** The project asks for no API keys, tokens, or cloud credentials.
 
+## Lookalike Repositories, Forks and Supply-Chain Review
+
+The canonical repository is **https://github.com/joe-shenouda/pg-safe-migrate** (GitHub account `joe-shenouda`). Releases and tags there are the only ones maintained by this project.
+
+Independent projects share the `pg-safe-migrate` name or solve a related problem, including `futurekynngh/pg-safe-migrate`, `defnotwig/pg-safe-migrate`, and the Pg Migration Guard MCP projects (`adamblansett/pg-migration-guard-mcp` and `saimulhasnain-dev/pg-migration-guard`). They are not forks of this repository and are not reviewed or endorsed here. A similar name does not imply the same code, lint rules, dependencies, or MCP permissions.
+
+Before linking any young repository, fork, or lookalike project to your agent or MCP client:
+
+1. Confirm the owner, repository, commit, and tag.
+2. Read `SKILL.md`, references, scripts, and `mcp-server/src/index.ts`.
+3. Check the MCP tool list, annotations, and data access before granting it to a client.
+4. Run the local gates and review the diff on every update.
+5. Pin reviewed versions instead of tracking a moving branch.
+
+See [`docs/verify-before-you-install.md`](docs/verify-before-you-install.md) for the full checklist and commands.
+
 ## Known Boundaries and Threat Model
 
 - The SQL analyzer is a statement classifier, not a complete PostgreSQL parser. It handles comments, quoted strings and identifiers, dollar-quoted bodies, multi-line statements, top-level semicolons, and explicit transaction state for the rules it documents. Dynamic SQL inside `DO` blocks or function bodies is not inspected. Do not treat a clean result as proof that a migration is safe.

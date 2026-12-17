@@ -1,6 +1,6 @@
 # PostgreSQL DDL lock matrix
 
-This reference supports PG001 through PG008. Lock levels describe the strongest lock taken on the altered table unless noted. Always confirm behavior for your PostgreSQL version and workload.
+This reference supports PG001 through PG008 and targets PostgreSQL 14 through 18. Lock levels describe the strongest lock taken on the altered table unless noted. Always confirm behavior for your PostgreSQL version and workload.
 
 ## Quick matrix
 
@@ -13,9 +13,13 @@ This reference supports PG001 through PG008. Lock levels describe the strongest 
 | `ALTER TABLE` (general) | ACCESS EXCLUSIVE | All reads and writes | Most subcommands take the lock briefly; validation, rewrites, and scans can hold it for a long time. |
 | `ADD COLUMN` with no default or a non-volatile default (PG11+) | ACCESS EXCLUSIVE | All reads and writes | Metadata-only in recent versions, so usually brief. |
 | `ADD COLUMN ... DEFAULT <volatile>` | ACCESS EXCLUSIVE | All reads and writes | Rewrites every row and rebuilds indexes; long outage risk. |
-| `ALTER COLUMN ... TYPE` | ACCESS EXCLUSIVE | All reads and writes | May rewrite the heap and rebuild indexes. Some binary-coercible changes avoid a heap rewrite, but still take the lock and rebuild indexes. |
-| `ADD CHECK / FOREIGN KEY ... NOT VALID` | ACCESS EXCLUSIVE | All reads and writes | Brief: adds the constraint without scanning existing rows. |
-| `ADD CHECK / FOREIGN KEY` without `NOT VALID` | ACCESS EXCLUSIVE | All reads and writes, plus referenced table locks for FK | Validates every existing row while holding the lock. |
+| `ALTER COLUMN ... TYPE` | ACCESS EXCLUSIVE | All reads and writes | Normally rewrites the heap and rebuilds indexes. Binary-coercible changes may avoid a heap rewrite (and sometimes index rebuilds), but still take the lock and require rewrite review. |
+| `ADD CHECK ... NOT VALID` | ACCESS EXCLUSIVE | All reads and writes | Brief: adds the constraint without scanning existing rows. |
+| `ADD FOREIGN KEY ... NOT VALID` | SHARE ROW EXCLUSIVE | INSERT, UPDATE, DELETE, and conflicting DDL; SELECT still runs | Brief: adds the constraint without scanning existing rows, but still blocks writes. |
+| `ADD CHECK` without `NOT VALID` | ACCESS EXCLUSIVE | All reads and writes | Validates every existing row while holding the lock. |
+| `ADD FOREIGN KEY` without `NOT VALID` | SHARE ROW EXCLUSIVE | Writes and conflicting DDL; also takes ROW SHARE on the referenced table | Validates every existing row while holding the lock. |
+| `ADD CONSTRAINT ... NOT NULL ... NOT VALID` (PG18+) | ACCESS EXCLUSIVE | All reads and writes | Brief on PG18+: adds the not-null constraint without scanning existing rows. Validate separately. |
+| `SET NOT NULL` (PG14-17, no validating CHECK) | ACCESS EXCLUSIVE | All reads and writes | Scans the whole table unless a valid `CHECK (col IS NOT NULL)` constraint proves no NULLs can exist. |
 | `ADD UNIQUE / PRIMARY KEY` | ACCESS EXCLUSIVE | All reads and writes | Builds the backing index in place. Prefer `CREATE UNIQUE INDEX CONCURRENTLY` then `USING INDEX`. |
 | `VALIDATE CONSTRAINT` | SHARE UPDATE EXCLUSIVE | Other DDL and maintenance; DML still runs | Scans the table without blocking writes. Takes ROW SHARE on a referenced table for a FK. |
 | `DROP COLUMN` / `RENAME COLUMN` / `RENAME TO` | ACCESS EXCLUSIVE | All reads and writes | Metadata-only but breaks application versions that still reference the old name. |

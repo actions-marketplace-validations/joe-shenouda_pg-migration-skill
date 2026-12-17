@@ -2,10 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import fs from "node:fs";
 import path from "node:path";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SERVER = path.resolve(HERE, "..", "dist", "index.js");
+const SERVER = process.env.MCP_SERVER_ENTRY
+  ? path.resolve(process.env.MCP_SERVER_ENTRY)
+  : path.resolve(HERE, "..", "dist", "index.js");
 const FIXTURES = path.resolve(HERE, "..", "..", "evals", "cases");
 
 class Client {
@@ -61,6 +64,10 @@ class Client {
 }
 
 test("MCP server initializes, lists the tool, audits CRITICAL and safe files, and handles errors", async () => {
+  assert.ok(
+    fs.existsSync(path.join(path.dirname(SERVER), "analyze_migration.py")),
+    "bundled analyze_migration.py exists next to the server entry"
+  );
   const client = new Client();
   try {
     const init = await client.request(1, "initialize", {

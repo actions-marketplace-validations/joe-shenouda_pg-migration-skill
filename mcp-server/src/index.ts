@@ -10,10 +10,16 @@ import { fileURLToPath } from "node:url";
 
 const execFileAsync = promisify(execFile);
 const SERVER_NAME = "pg-safe-migrate";
-const SERVER_VERSION = "0.1.0";
+const SERVER_VERSION = "0.1.1";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 function findAnalyzer(startDir: string): string {
+  // Published npm package: analyzer is bundled next to dist/index.js.
+  const bundled = path.join(startDir, "analyze_migration.py");
+  if (fs.existsSync(bundled)) {
+    return bundled;
+  }
+  // Repository checkout: analyzer lives under skills/pg-safe-migrate/scripts/.
   let current = startDir;
   for (let depth = 0; depth < 8; depth += 1) {
     const candidate = path.join(
@@ -33,7 +39,7 @@ function findAnalyzer(startDir: string): string {
     current = parent;
   }
   throw new Error(
-    `Could not locate skills/pg-safe-migrate/scripts/analyze_migration.py above ${startDir}`
+    `Could not locate bundled analyze_migration.py in ${startDir} or skills/pg-safe-migrate/scripts/ above it`
   );
 }
 

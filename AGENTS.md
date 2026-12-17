@@ -16,7 +16,9 @@
 - `skills/pg-safe-migrate/references/` - Lock matrix and expand-and-contract playbooks, loaded on demand
 - `skills/pg-safe-migrate/assets/` - Report template
 - `mcp-server/src/` - TypeScript MCP v2 stdio server (`@modelcontextprotocol/server` + `zod`)
+- `mcp-server/scripts/copy-analyzer.mjs` - Bundles `analyze_migration.py` into `dist/` for the self-contained npm package
 - `mcp-server/test/` - End-to-end stdio smoke test
+- `docs/verify-before-you-install.md` - Source, lint-rule, and MCP-permission review checklist for forks and lookalike repos
 - `evals/cases/` and `evals/expected.json` - Regression fixtures and expected rule IDs for every rule
 
 ## Rules & Boundaries
@@ -28,3 +30,4 @@
 - Keep the MCP server read-only: explicit `inputSchema`, `outputSchema`, and `structuredContent`; no database connections; stderr for logs.
 - Never execute SQL against a production or shared database. `verify_rollback.sh` is localhost-only and opt-in.
 - Update `README.md` benchmark numbers, `evals/README.md`, and `CHANGELOG.md` when rules or results change.
+- Keep the MCP package self-contained: `npm run build` must copy the analyzer into `dist/` and `npm pack` must include it.

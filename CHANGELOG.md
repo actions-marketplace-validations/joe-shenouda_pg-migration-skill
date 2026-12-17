@@ -4,6 +4,26 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-17
+
+### Added
+
+- "What a Catch & Rewrite Looks Like" section with a concrete unsafe migration, the three rules it triggers (PG001, PG002, PG005), and a verified zero-finding rewrite.
+- "How This Compares to Squawk and strong_migrations" section with a recommended combined workflow.
+- "Option C" zero-agent 5-second analyzer test in the README.
+- Supply-chain verification guide at `docs/verify-before-you-install.md`, plus SECURITY.md guidance on lookalike repositories, forks, and MCP permission review.
+- PostgreSQL 14-18 precision notes covering constant versus volatile defaults, binary-coercible type changes, constraint lock differences, and PostgreSQL 18 `NOT NULL ... NOT VALID`.
+- Self-contained npm packaging for the MCP server: the analyzer is bundled into `dist/`, a package README and LICENSE are included, and `npm pack` is tested.
+
+### Changed
+
+- PG002 findings now report the accurate lock level per constraint type (ACCESS EXCLUSIVE for CHECK, SHARE ROW EXCLUSIVE for FOREIGN KEY, ACCESS EXCLUSIVE for index-building constraints).
+- PG003 remediation now distinguishes binary-coercible widenings from true table rewrites and still requires rewrite review.
+- PG007 documentation now states explicitly that constant and other non-volatile defaults are metadata-only on PostgreSQL 11+ and are not flagged.
+- README Option A moves the `skills` CLI Node requirement into a note; Option B explains the npm package status accurately.
+- Repository Layout is now collapsed inside a `details` block to shorten the README on mobile.
+- Added `postgres`, `codex`, and `agents-md` repository topics alongside the existing launch topics.
+
 ## [0.1.0] - 2026-12-17
 
 ### Added
