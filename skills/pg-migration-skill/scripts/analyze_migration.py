@@ -137,7 +137,7 @@ RULE_BY_ID = {rule["rule_id"]: rule for rule in RULE_CATALOG}
 # ----------------------------- SQL tokenizer -----------------------------
 
 DOLLAR_TAG_RE = re.compile(r"\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$")
-STRING_LITERAL_RE = re.compile(r"'(?:\\.|''|[^'])*'")
+STRING_LITERAL_RE = re.compile(r"'(?:[^'\\]|\\.|'')*'")
 
 ALTER_TABLE_RE = re.compile(r"^ALTER\s+TABLE\b", re.IGNORECASE)
 CREATE_INDEX_RE = re.compile(
