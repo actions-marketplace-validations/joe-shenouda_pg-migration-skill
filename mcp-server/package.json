@@ -1,23 +1,48 @@
 {
-  "name": "pg-safe-migrate-mcp",
-  "version": "0.1.0",
-  "description": "Read-only MCP v2 server that runs the pg-safe-migrate PostgreSQL DDL lock-hazard analyzer locally.",
+  "name": "pg-migration-skill-mcp",
+  "version": "0.2.0",
+  "description": "Read-only MCP v2 stdio server that runs the pg-migration-skill PostgreSQL DDL lock-hazard analyzer locally.",
   "license": "MIT",
+  "author": "Joe Shenouda",
+  "homepage": "https://github.com/joe-shenouda/pg-migration-skill#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joe-shenouda/pg-migration-skill.git",
+    "directory": "mcp-server"
+  },
+  "bugs": {
+    "url": "https://github.com/joe-shenouda/pg-migration-skill/issues"
+  },
+  "keywords": [
+    "postgresql",
+    "postgres",
+    "migrations",
+    "mcp",
+    "mcp-server",
+    "agent-skills",
+    "zero-downtime",
+    "database-migrations"
+  ],
   "type": "module",
   "bin": {
-    "pg-safe-migrate-mcp": "dist/index.js"
+    "pg-migration-skill-mcp": "dist/index.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md"
   ],
   "engines": {
     "node": ">=22.20.0"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/copy-analyzer.mjs",
     "start": "node dist/index.js",
     "test": "node --test test/smoke.test.mjs",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run build && npm test"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.5.0",

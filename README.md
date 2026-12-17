@@ -1,6 +1,6 @@
 <div align="center">
 
-# pg-safe-migrate
+# pg-migration-skill
 
 **Stop AI coding agents from shipping table-locking database migrations.**
 
@@ -9,9 +9,9 @@ An open **Agent Skill** (`SKILL.md`) + **MCP Server** + deterministic SQL analyz
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Agent Skills Spec](https://img.shields.io/badge/Agent%20Skills-Open%20Standard-brightgreen)](https://agentskills.io)
 [![MCP Spec](https://img.shields.io/badge/MCP-2026--07--28-purple)](https://modelcontextprotocol.io)
-[![CI](https://github.com/joe-shenouda/pg-safe-migrate/actions/workflows/ci.yml/badge.svg)](https://github.com/joe-shenouda/pg-safe-migrate/actions)
+[![CI](https://github.com/joe-shenouda/pg-migration-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/joe-shenouda/pg-migration-skill/actions)
 
-![pg-safe-migrate catching a blocking lock and rewriting it safely](docs/assets/demo.gif)
+![pg-migration-skill catching a blocking lock and rewriting it safely](docs/assets/demo.gif)
 
 </div>
 
@@ -21,25 +21,27 @@ An open **Agent Skill** (`SKILL.md`) + **MCP Server** + deterministic SQL analyz
 
 ### Option A: Install as an Agent Skill (Recommended)
 
-Works across **Claude Code, OpenAI Codex CLI, Cursor, GitHub Copilot, Gemini CLI, and Windsurf** through the open skills CLI (requires Node 22.20+):
+Works across **Claude Code, OpenAI Codex CLI, Cursor, GitHub Copilot, Gemini CLI, and Windsurf** through the open skills CLI:
 
 ```bash
-npx skills add joe-shenouda/pg-safe-migrate
+npx skills add joe-shenouda/pg-migration-skill
 ```
+
+> The skill itself is plain Markdown, Python, and Bash with no Node runtime requirement. The current `skills` CLI release requires Node 22.20+ (npm may warn on older versions), and the bundled analyzer needs Python 3.10+.
 
 Then ask your agent in natural language:
 
 > Audit my latest migration for production lock hazards and generate a zero-downtime version.
 
-The skill discovers `skills/pg-safe-migrate/SKILL.md` automatically. Its startup footprint is about **76 tokens** (name + description only); deep references and scripts load only when a task needs them.
+The skill discovers `skills/pg-migration-skill/SKILL.md` automatically. Its startup footprint is about **77 tokens** (name + description only); deep references and scripts load only when a task needs them.
 
-### Option B: Run as a Local MCP Server
+### Option B: Run as a Local MCP Server (stdio)
 
-The MCP server is a small read-only stdio process. It is not published to npm yet, so run it from a local clone:
+The MCP server is a small read-only stdio process. The npm package `pg-migration-skill-mcp` is prepared and self-contained, but it is **not published to the npm registry yet**. Until publication, run it from a local clone:
 
 ```bash
-git clone https://github.com/joe-shenouda/pg-safe-migrate.git
-cd pg-safe-migrate/mcp-server
+git clone https://github.com/joe-shenouda/pg-migration-skill.git
+cd pg-migration-skill/mcp-server
 npm ci && npm run build
 ```
 
@@ -48,15 +50,25 @@ Add it to your MCP client configuration. Replace the path with the absolute path
 ```json
 {
   "mcpServers": {
-    "pg-safe-migrate": {
+    "pg-migration-skill": {
       "command": "node",
-      "args": ["/absolute/path/to/pg-safe-migrate/mcp-server/dist/index.js"]
+      "args": ["/absolute/path/to/pg-migration-skill/mcp-server/dist/index.js"]
     }
   }
 }
 ```
 
-The server exposes one tool, `audit_migration_sql`, which calls the bundled Python analyzer and returns structured findings. It requires **Python 3.10+** (`python3` on Linux/macOS, `python` on Windows) and **Node 22.20+**. Set `PG_SAFE_MIGRATE_PYTHON` if Python is not on PATH under one of those names.
+After npm publication, the same server is intended to run without a clone as `npx -y pg-migration-skill-mcp@0.2.0`; pin the exact version you reviewed. The server exposes one tool, `audit_migration_sql`, which calls the bundled Python analyzer and returns structured findings. It requires **Python 3.10+** (`python3` on Linux/macOS, `python` on Windows) and **Node 22.20+**. Set `PG_MIGRATION_SKILL_PYTHON` if Python is not on PATH under one of those names.
+
+### Option C: Test the Analyzer in 5 Seconds (Zero Agent Setup)
+
+```bash
+git clone --depth 1 https://github.com/joe-shenouda/pg-migration-skill.git
+python3 pg-migration-skill/skills/pg-migration-skill/scripts/analyze_migration.py \
+  pg-migration-skill/evals/cases/01-blocking-index.sql --format text
+```
+
+On Windows, use `python` if `python3` is not on PATH. Exit code `1` is expected for this fixture: it means a CRITICAL finding (PG001) was caught.
 
 ---
 
@@ -64,14 +76,44 @@ The server exposes one tool, `audit_migration_sql`, which calls the bundled Pyth
 
 Default coding agents routinely generate syntactically valid migrations that cause production outages on tables with millions of rows.
 
-| Scenario | Raw agent output | With pg-safe-migrate |
+| Scenario | Raw agent output | With pg-migration-skill |
 | --- | --- | --- |
 | Adding an index | `CREATE INDEX ...` blocks all writes | Rewrites to `CREATE INDEX CONCURRENTLY` outside a transaction block |
-| Adding a CHECK or foreign key constraint | Validates every row under an ACCESS EXCLUSIVE lock | Adds the constraint `NOT VALID`, then runs a separate `VALIDATE CONSTRAINT` step |
+| Adding a CHECK or foreign key constraint | Validates every row while holding a blocking DDL lock | Adds the constraint `NOT VALID`, then runs a separate `VALIDATE CONSTRAINT` step |
 | Column type change (INT to BIGINT) | Rewrites the table and rebuilds indexes | Switches to an expand-and-contract, multi-deployment plan |
 | Volatile default on a new column | `ADD COLUMN ... DEFAULT gen_random_uuid()` rewrites the table | Adds a nullable column, backfills in batches, then sets the default |
 | Dropping or renaming a column | Breaks every running instance of the previous release | Expand-and-contract rollout sequence |
 | Rollback safety | Unverified guess | `verify_rollback.sh` runs `up -> down -> up` against a local ephemeral Postgres database when you approve it |
+
+---
+
+## What a Catch & Rewrite Looks Like
+
+Given a typical agent-generated migration:
+
+```sql
+-- Unsafe: blocks writes on orders and has no fail-fast lock_timeout
+CREATE INDEX idx_orders_user_id ON orders (user_id);
+ALTER TABLE orders ADD CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users(id);
+```
+
+pg-migration-skill flags **PG001 (CRITICAL)**, **PG002 (CRITICAL)**, and **PG005 (HIGH)**, then guides the agent to rewrite it as:
+
+```sql
+SET lock_timeout = '2s';
+SET statement_timeout = '5s';
+
+-- Run this statement outside a transaction block (for example, in a non-transactional migration).
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_user_id ON orders (user_id);
+
+ALTER TABLE orders
+  ADD CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users(id) NOT VALID;
+
+-- Validate in a separate migration or low-traffic step.
+ALTER TABLE orders VALIDATE CONSTRAINT fk_orders_user;
+```
+
+The rewritten file produces **0 findings**. `CREATE INDEX CONCURRENTLY` must not be wrapped in `BEGIN ... COMMIT`; many migration runners need an explicit non-transactional flag or a separate migration file for it.
 
 ---
 
@@ -83,13 +125,13 @@ Tested against **25 SQL fixtures** in [`evals/cases/`](evals/cases): 13 with CRI
 python3 evals/run_evals.py
 ```
 
-| Metric | Naive single-line regex baseline | pg-safe-migrate |
+| Metric | Naive single-line regex baseline | pg-migration-skill |
 | --- | --- | --- |
 | Fixture verdicts correct (CRITICAL vs non-CRITICAL) | 19/25 | **25/25** |
 | Expected rule detections recalled | 14/22 | **22/22** |
 | Clean fixtures with zero findings | 7/7 | **7/7** |
 | Unexpected extra findings | 0 | **0** |
-| Startup context cost | n/a | **~76 tokens** (frontmatter only) |
+| Startup context cost | n/a | **~77 tokens** (frontmatter only) |
 | External API keys required | None | **None (100% local)** |
 
 The baseline is a deterministic five-rule, line-by-line regex scanner (the kind of prototype this skill replaces), defined in `evals/run_evals.py` so anyone can audit it. It is not an LLM benchmark. The eval suite measures static rule detection on fixtures; the rollback script is not part of the offline eval because it requires a local `psql` and PostgreSQL server. See [`evals/README.md`](evals/README.md) for the per-fixture output.
@@ -102,14 +144,47 @@ The baseline is a deterministic five-rule, line-by-line regex scanner (the kind 
 | --- | --- | --- |
 | `PG001` | CRITICAL | `CREATE INDEX` without `CONCURRENTLY` (SHARE lock blocks writes) |
 | `PG002` | CRITICAL | `ADD CONSTRAINT` CHECK/FK without `NOT VALID`, or UNIQUE/PK/EXCLUDE without `USING INDEX` |
-| `PG003` | CRITICAL | `ALTER COLUMN ... TYPE` (ACCESS EXCLUSIVE, table rewrite and index rebuild risk) |
+| `PG003` | CRITICAL | `ALTER COLUMN ... TYPE` (ACCESS EXCLUSIVE; flags every type change for rewrite review) |
 | `PG004` | HIGH | `DROP INDEX` without `CONCURRENTLY` |
 | `PG005` | HIGH | `ALTER TABLE` without an active `lock_timeout` |
 | `PG006` | CRITICAL | `CREATE/DROP INDEX CONCURRENTLY` inside an explicit transaction block |
-| `PG007` | CRITICAL | Volatile `DEFAULT` on `ADD COLUMN` (full table rewrite) |
+| `PG007` | CRITICAL | Volatile `DEFAULT` on `ADD COLUMN` (for example `gen_random_uuid()`, `random()`, or `clock_timestamp()`) |
 | `PG008` | HIGH | `DROP COLUMN` or `RENAME` that breaks running application versions |
 
 The analyzer understands comments, dollar-quoted bodies, quoted identifiers, multi-line statements, multiple ALTER actions, and explicit transaction state. It does not inspect dynamic SQL inside `DO` blocks or function bodies, and it parses top-level PostgreSQL DDL rather than a full PostgreSQL grammar. Render ORM migrations to SQL first.
+
+**PostgreSQL precision notes (target range: PostgreSQL 14 through 18):**
+
+- **Constant defaults are fine on PG 11+.** `ADD COLUMN ... DEFAULT 'organic'` or another non-volatile default is metadata-only and does not trigger PG007. PG007 targets volatile defaults that force a full table rewrite.
+- **PG003 flags every type change for rewrite review.** PostgreSQL can avoid a heap rewrite for binary-coercible widenings such as `varchar(50)` to `varchar(100)` or `text`, but the statement still takes ACCESS EXCLUSIVE and may rebuild indexes. Real rewrites such as `integer` to `bigint` need expand-and-contract.
+- **PG002 locks differ by constraint type.** `ADD CHECK ... NOT VALID` takes ACCESS EXCLUSIVE briefly; `ADD FOREIGN KEY ... NOT VALID` takes SHARE ROW EXCLUSIVE, which still blocks writes but allows reads. Adding either constraint without `NOT VALID` can scan the table while holding that lock.
+- **NOT NULL depends on your PostgreSQL version.** PostgreSQL 18 supports `ADD CONSTRAINT ... NOT NULL ... NOT VALID` followed by `VALIDATE CONSTRAINT`. PostgreSQL 14 through 17 use a validated `CHECK (column IS NOT NULL) NOT VALID`, then `SET NOT NULL` (which can use that proof to skip the scan), then drop the temporary CHECK. Playbooks for both are in [`references/zero-downtime-patterns.md`](skills/pg-migration-skill/references/zero-downtime-patterns.md).
+
+---
+
+## How This Compares to Squawk and strong_migrations
+
+`pg-migration-skill` does not replace full-AST CI linters like [Squawk](https://github.com/sbdchd/squawk). It targets the step before CI, while an AI coding agent is writing or reviewing the migration, and guides the rewrite.
+
+| Tool | Best used for | Agent rewrite playbooks | Local runtime | MCP support |
+| --- | --- | --- | --- | --- |
+| [Squawk](https://github.com/sbdchd/squawk) | CI and IDE linting, formatting, and language server with a full `libpg_query` AST | No built-in agent rewrite workflow (diagnostics and help text) | Single Rust binary (also npm, PyPI, Docker) | No built-in MCP server documented in its README as of Dec 2026 |
+| [strong_migrations](https://github.com/ankane/strong_migrations) | Ruby on Rails ActiveRecord migrations | No (gem detects dangerous migration methods and gives Ruby migration guidance) | Requires Ruby and Rails | No |
+| **pg-migration-skill** | Teaching coding agents to audit and rewrite SQL before a PR, plus an optional MCP audit tool | **Yes (`SKILL.md` + references)** | **Python stdlib analyzer; Node + Python for the MCP server** | **Yes (MCP v2 stdio)** |
+
+**Recommended combo:** use `pg-migration-skill` in your coding agent to generate safer migrations on the first try, and keep Squawk in CI as a full-grammar safety net. This repository's analyzer is a deterministic top-level statement classifier, not a complete PostgreSQL parser.
+
+---
+
+## Independent Projects and Verify-Before-Install
+
+The canonical repository is **https://github.com/joe-shenouda/pg-migration-skill** (GitHub account `joe-shenouda`).
+
+Several independent, unrelated projects solve similar problems or use similar names in the PostgreSQL migration space, including `futurekynngh/pg-safe-migrate`, `defnotwig/pg-safe-migrate`, the Pg Migration Guard MCP projects (`adamblansett/pg-migration-guard-mcp` and `saimulhasnain-dev/pg-migration-guard`), [Squawk](https://github.com/sbdchd/squawk), and [strong_migrations](https://github.com/ankane/strong_migrations). These projects are **independent and unrelated to this repository**: they are not affiliated with, sponsored by, or verified by this project, and mentioning them is not an endorsement. They may have different code, lint rules, licenses, and MCP permissions.
+
+Separately, as general security hygiene before linking **any** repository (including a fork of this one) to your agent, IDE, or MCP client, review its source, lint rules, dependencies, and MCP permissions. A similar name does not guarantee the same code or security posture.
+
+See [`docs/verify-before-you-install.md`](docs/verify-before-you-install.md) for a five-minute review checklist and the exact commands to inspect `SKILL.md`, the analyzer, the rollback script, and the MCP server before granting access.
 
 ---
 
@@ -134,21 +209,23 @@ The Agent Skill uses only the standard `name` and `description` frontmatter and 
 - **Read-only analyzer:** `analyze_migration.py` uses only the Python standard library, opens one local SQL file, and never connects to a database or executes SQL. `PG001` through `PG008` are deterministic rules, not LLM guesses.
 - **Read-only MCP server:** the server speaks stdio only, spawns the bundled analyzer with an argument array (no shell interpolation), returns typed structured results, and accepts no database URL. Logs go to stderr so stdout stays reserved for JSON-RPC.
 - **Local-only rollback checks:** `verify_rollback.sh` is opt-in, refuses any host other than `localhost`, `127.0.0.1`, or `::1`, creates a uniquely named temporary database, runs `up -> down -> up`, and drops that database on exit. It still executes the SQL in the two files you pass it, so review migration files before running it.
-- **CI-audited:** every push and pull request validates the skill frontmatter and size budget, scans `skills/` for network patterns, runs all 25 fixtures, builds the MCP server, and executes the stdio smoke test. See [`SECURITY.md`](SECURITY.md) for the full policy and threat model.
+- **Canonical-source and lookalike guidance:** [`docs/verify-before-you-install.md`](docs/verify-before-you-install.md) lists what to inspect in this repo or any fork before connecting it locally. See also [`SECURITY.md`](SECURITY.md) for the full policy and threat model.
+- **CI-audited:** every push and pull request validates the skill frontmatter and size budget, scans `skills/` for network patterns, runs all 25 fixtures, builds the MCP server, and executes the stdio smoke test.
 
 ---
 
-## Repository Layout
+<details>
+<summary><strong>Repository Layout</strong> (click to expand)</summary>
 
 ```text
-pg-safe-migrate/
+pg-migration-skill/
 ├── README.md
 ├── AGENTS.md
 ├── LICENSE
 ├── SECURITY.md
 ├── CONTRIBUTING.md
 ├── CHANGELOG.md
-├── skills/pg-safe-migrate/
+├── skills/pg-migration-skill/
 │   ├── SKILL.md
 │   ├── scripts/
 │   │   ├── analyze_migration.py
@@ -161,6 +238,8 @@ pg-safe-migrate/
 │   ├── package.json
 │   ├── package-lock.json
 │   ├── tsconfig.json
+│   ├── README.md
+│   ├── scripts/copy-analyzer.mjs
 │   ├── src/index.ts
 │   └── test/smoke.test.mjs
 ├── evals/
@@ -169,9 +248,11 @@ pg-safe-migrate/
 │   ├── run_evals.py
 │   ├── validate_skill_spec.py
 │   └── cases/ (25 .sql fixtures)
-├── docs/assets/
-│   ├── demo.gif
-│   └── social-preview.png
+├── docs/
+│   ├── verify-before-you-install.md
+│   └── assets/
+│       ├── demo.gif
+│       └── social-preview.png
 └── .github/
     ├── ISSUE_TEMPLATE/
     │   ├── bug_report.md
@@ -179,19 +260,21 @@ pg-safe-migrate/
     └── workflows/ci.yml
 ```
 
+</details>
+
 ---
 
 ## Roadmap & Contributing
 
 - [x] PostgreSQL DDL lock hazard rules `PG001` through `PG008`
-- [x] Expand-and-contract zero-downtime reference playbooks
+- [x] Expand-and-contract zero-downtime reference playbooks for PostgreSQL 14 through 18
 - [x] Deterministic 25-fixture eval suite with a reproducible baseline comparison
 - [x] MCP v2 stdio server with `outputSchema` and `structuredContent`
 - [ ] MySQL / Vitess online DDL support (good first issue)
 - [ ] Prisma and Drizzle migration folder auto-detection (good first issue)
 - [ ] Optional read-only live catalog inspection via MCP (good first issue)
 
-Want to add a migration rule or fixture? Check [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [good first issues](https://github.com/joe-shenouda/pg-safe-migrate/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22good%20first%20issue%22).
+Want to add a migration rule or fixture? Check [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [good first issues](https://github.com/joe-shenouda/pg-migration-skill/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22good%20first%20issue%22).
 
 ## License
 

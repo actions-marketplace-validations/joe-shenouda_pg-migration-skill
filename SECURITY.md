@@ -10,7 +10,7 @@
 
 Please report security issues privately through GitHub Security Advisories:
 
-https://github.com/joe-shenouda/pg-safe-migrate/security/advisories/new
+https://github.com/joe-shenouda/pg-migration-skill/security/advisories/new
 
 Do not open a public issue for an exploitable problem. Include the affected file or tool, a minimal reproduction, and the impact you believe it has. This is a volunteer open-source project, so response times are best effort.
 
@@ -22,6 +22,22 @@ Do not open a public issue for an exploitable problem. Include the affected file
 - **Read-only MCP server.** The server speaks stdio only, exposes one tool (`audit_migration_sql`), spawns the bundled analyzer with `execFile` and an argument array, and returns `outputSchema`-validated structured results. It takes no database URL, writes no files, and logs only to stderr.
 - **Local-only rollback verification.** `verify_rollback.sh` requires explicit invocation and `psql`. It refuses any host other than `localhost`, `127.0.0.1`, or `::1`, creates a uniquely named temporary database, and drops it on exit. It still executes the SQL in the two files you pass, so only run reviewed migration files.
 - **No secrets required.** The project asks for no API keys, tokens, or cloud credentials.
+
+## Independent Projects and General Supply-Chain Hygiene
+
+The canonical repository is **https://github.com/joe-shenouda/pg-migration-skill** (GitHub account `joe-shenouda`). Releases and tags there are the only ones maintained by this project.
+
+Other projects in the PostgreSQL migration space are independent and unrelated to this repository. Examples include `futurekynngh/pg-safe-migrate`, `defnotwig/pg-safe-migrate`, the Pg Migration Guard MCP projects (`adamblansett/pg-migration-guard-mcp` and `saimulhasnain-dev/pg-migration-guard`), Squawk, and strong_migrations. They are not affiliated with, sponsored by, or verified by this project. Mentioning them is not an endorsement; they may have different code, lint rules, licenses, or MCP permissions.
+
+As general security hygiene before linking any repository, fork, or third-party MCP server to your agent or MCP client:
+
+1. Confirm the owner, repository, commit, and tag.
+2. Read `SKILL.md`, references, scripts, and `mcp-server/src/index.ts`.
+3. Check the MCP tool list, annotations, and data access before granting it to a client.
+4. Run the local gates and review the diff on every update.
+5. Pin reviewed versions instead of tracking a moving branch.
+
+See [`docs/verify-before-you-install.md`](docs/verify-before-you-install.md) for the full checklist and commands.
 
 ## Known Boundaries and Threat Model
 

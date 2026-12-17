@@ -3,8 +3,8 @@ set -euo pipefail
 
 usage() {
   echo "Usage: bash scripts/verify_rollback.sh <up.sql> <down.sql>"
-  echo "Env: PG_SAFE_MIGRATE_ADMIN_URL (default postgres://postgres@127.0.0.1:5432/postgres)"
-  echo "     PG_SAFE_MIGRATE_TEST_DB (optional explicit temp database name)"
+  echo "Env: PG_MIGRATION_SKILL_ADMIN_URL (default postgres://postgres@127.0.0.1:5432/postgres)"
+  echo "     PG_MIGRATION_SKILL_TEST_DB (optional explicit temp database name)"
 }
 
 if [ "$#" -ne 2 ]; then
@@ -19,13 +19,13 @@ DOWN="$2"
 [ -f "$DOWN" ] || { echo "ERROR: down migration not found: $DOWN" >&2; exit 2; }
 command -v psql >/dev/null 2>&1 || { echo "ERROR: psql not found on PATH. Install PostgreSQL client tools first." >&2; exit 2; }
 
-ADMIN_URL="${PG_SAFE_MIGRATE_ADMIN_URL:-postgres://postgres@127.0.0.1:5432/postgres}"
+ADMIN_URL="${PG_MIGRATION_SKILL_ADMIN_URL:-postgres://postgres@127.0.0.1:5432/postgres}"
 case "$ADMIN_URL" in
   postgres://*|postgresql://*) ;;
-  *) echo "ERROR: PG_SAFE_MIGRATE_ADMIN_URL must start with postgres:// or postgresql://" >&2; exit 2 ;;
+  *) echo "ERROR: PG_MIGRATION_SKILL_ADMIN_URL must start with postgres:// or postgresql://" >&2; exit 2 ;;
 esac
 case "$ADMIN_URL" in
-  *\?*|*\#*) echo "ERROR: query strings and fragments are not supported in PG_SAFE_MIGRATE_ADMIN_URL" >&2; exit 2 ;;
+  *\?*|*\#*) echo "ERROR: query strings and fragments are not supported in PG_MIGRATION_SKILL_ADMIN_URL" >&2; exit 2 ;;
 esac
 
 # Only allow local hosts. This script is for ephemeral local verification only.
@@ -49,9 +49,9 @@ else
   BASE_URL="$ADMIN_URL"
 fi
 
-DB_NAME="${PG_SAFE_MIGRATE_TEST_DB:-pg_safe_migrate_verify_$$_$(date +%s)}"
+DB_NAME="${PG_MIGRATION_SKILL_TEST_DB:-pg_migration_skill_verify_$$_$(date +%s)}"
 if ! [[ "$DB_NAME" =~ ^[A-Za-z_][A-Za-z0-9_]{0,62}$ ]]; then
-  echo "ERROR: PG_SAFE_MIGRATE_TEST_DB must be a simple identifier (letters, digits, underscore; max 63 chars)." >&2
+  echo "ERROR: PG_MIGRATION_SKILL_TEST_DB must be a simple identifier (letters, digits, underscore; max 63 chars)." >&2
   exit 2
 fi
 TEST_URL="${BASE_URL}/${DB_NAME}"
@@ -74,7 +74,7 @@ run_sql() {
   local label="$1"
   local file="$2"
   echo "[verify] ${label}: ${file}"
-  PGAPPNAME=pg-safe-migrate-verify-rollback \
+  PGAPPNAME=pg-migration-skill-verify-rollback \
     psql "$TEST_URL" --no-psqlrc --quiet -v ON_ERROR_STOP=1 -f "$file" >/dev/null
 }
 
