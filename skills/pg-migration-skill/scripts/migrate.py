@@ -262,7 +262,7 @@ def main() -> int:
     )
     parser.add_argument("command", choices=["status", "verify", "up"])
     parser.add_argument("--dir", type=Path, default=Path("migrations"), help="Migrations directory (default: migrations)")
-    parser.add_argument("--database", default=None, help="PostgreSQL URL (or set DATABASE_URL)")
+    parser.add_argument("--database", "--db", dest="database", default=None, help="PostgreSQL URL (or set DATABASE_URL)")
     parser.add_argument("--tx", choices=["auto", "always", "never"], default="auto",
                         help="Transaction policy: auto detects CONCURRENTLY (default), always, never")
     parser.add_argument("--dry-run", action="store_true", help="For 'up': print the plan without applying")

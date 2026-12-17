@@ -54,3 +54,99 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: testpassword
+          POSTGRES_DB: testdb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install psql client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Smoke-test migrate.py against live PostgreSQL 17
+        env:
+          PGURL: postgres://postgres:testpassword@127.0.0.1:5432/testdb
+        run: |
+          set -euo pipefail
+          MIGDIR="$(mktemp -d)"
+          printf "SET lock_timeout = '2s';\nCREATE TABLE demo_items (id bigint PRIMARY KEY);\n" > "$MIGDIR/001_init.sql"
+
+          python3 skills/pg-migration-skill/scripts/migrate.py status --dir "$MIGDIR" --database "$PGURL"
+          python3 skills/pg-migration-skill/scripts/migrate.py up --dir "$MIGDIR" --database "$PGURL"
+          python3 skills/pg-migration-skill/scripts/migrate.py up --dir "$MIGDIR" --database "$PGURL"
+          python3 skills/pg-migration-skill/scripts/migrate.py verify --dir "$MIGDIR" --database "$PGURL"
+
+          # CONCURRENTLY migration must run outside a transaction wrapper (--tx auto)
+          printf "CREATE INDEX CONCURRENTLY idx_demo_items_id ON demo_items (id);\n" > "$MIGDIR/002_concurrent.sql"
+          python3 skills/pg-migration-skill/scripts/migrate.py up --dir "$MIGDIR" --database "$PGURL" --dry-run
+          python3 skills/pg-migration-skill/scripts/migrate.py up --dir "$MIGDIR" --database "$PGURL"
+          python3 skills/pg-migration-skill/scripts/migrate.py status --dir "$MIGDIR" --database "$PGURL"
+          python3 skills/pg-migration-skill/scripts/migrate.py verify --dir "$MIGDIR" --database "$PGURL"
+
+          # Checksum drift: editing an applied migration blocks verify and up
+          printf "\n-- edited after apply\n" >> "$MIGDIR/001_init.sql"
+          if python3 skills/pg-migration-skill/scripts/migrate.py verify --dir "$MIGDIR" --database "$PGURL"; then
+            echo "ERROR: verify should fail on checksum drift"
+            exit 1
+          fi
+          if python3 skills/pg-migration-skill/scripts/migrate.py up --dir "$MIGDIR" --database "$PGURL"; then
+            echo "ERROR: up should refuse checksum drift"
+            exit 1
+          fi
+          echo "PostgreSQL integration smoke passed."
+
+      - name: Smoke-test verify_rollback.sh against live PostgreSQL 17
+        env:
+          PG_SAFE_MIGRATE_ADMIN_URL: postgres://postgres:testpassword@127.0.0.1:5432/postgres
+        run: |
+          set -euo pipefail
+          WORK="$(mktemp -d)"
+          printf "CREATE TABLE rollback_test (id int);\n" > "$WORK/up.sql"
+          printf "DROP TABLE rollback_test;\n" > "$WORK/down.sql"
+          bash skills/pg-migration-skill/scripts/verify_rollback.sh "$WORK/up.sql" "$WORK/down.sql"
+
+  test-composite-action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run composite action on clean fixtures (expect pass)
+        uses: ./
+        with:
+          paths: evals/cases/20-concurrent-index-outside-tx.sql evals/cases/21-valid-check-constraint.sql
+          fail-on: high
+          format: github
+
+      - name: Run composite action on a failing fixture (expect failure)
+        id: failing_action
+        continue-on-error: true
+        uses: ./
+        with:
+          paths: evals/cases/01-blocking-index.sql
+          fail-on: critical
+          format: github
+
+      - name: Assert the failing fixture actually failed
+        if: steps.failing_action.outcome != 'failure'
+        run: |
+          echo "ERROR: composite action was expected to fail on 01-blocking-index.sql"
+          exit 1
