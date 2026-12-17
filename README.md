@@ -105,7 +105,7 @@ python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --con
 Use the repository as a composite GitHub Action:
 
 ```yaml
-- uses: joe-shenouda/pg-migration-skill@v0.3.0
+- uses: joe-shenouda/pg-migration-skill@v0.3.1
   with:
     paths: prisma/migrations drizzle
     fail-on: high

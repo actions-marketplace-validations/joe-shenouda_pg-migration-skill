@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-17
+
+CI, verification, and documentation alignment release. The npm package `pg-migration-skill-mcp` remains at `0.3.0`; no npm republish is required for this release.
+
 ### Added
 
 - CI job `postgres-integration` running against a live PostgreSQL 17 service: tests `migrate.py` status/up/verify, second-run idempotency, CONCURRENTLY transaction auto-policy, checksum drift refusal, and `verify_rollback.sh` up/down/up.
