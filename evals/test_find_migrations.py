@@ -11,7 +11,7 @@ from pathlib import Path
 SCRIPT_PATH = (
     Path(__file__).resolve().parents[1]
     / "skills"
-    / "pg-safe-migrate"
+    / "pg-migration-skill"
     / "scripts"
     / "find_migrations.py"
 )
