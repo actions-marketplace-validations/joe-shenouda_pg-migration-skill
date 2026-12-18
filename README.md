@@ -258,6 +258,7 @@ python3 skills/pg-migration-skill/scripts/migrate.py up --dir migrations --datab
 - **Drift detection:** applied files are stored with SHA-256 checksums. Changing or deleting an applied migration blocks `verify` and `up` before any DDL runs.
 - **Transaction policy:** `--tx auto` (default) wraps ordinary files in a transaction, detects files containing `CONCURRENTLY` or explicit transaction control, and runs those outside a wrapper. `always` refuses files containing `CONCURRENTLY`; `never` disables wrapping.
 - **Safety guard:** non-local database URLs are refused unless `--allow-remote` is explicitly passed. This runner requires `psql`; it is never invoked by the Agent Skill without explicit user approval.
+- **Credential hygiene:** a password embedded in the database URL is removed from the `psql` command-line connection string and passed only through the `PGPASSWORD` environment variable, so it does not appear in local process listings.
 
 ---
 
@@ -321,7 +322,7 @@ As general security hygiene before linking **any** repository (including a fork 
 | Gemini CLI / Antigravity | Supported via `npx skills add` | Supported |
 | Windsurf | Supported via `npx skills add` | Supported |
 
-The Agent Skill uses only the standard `name` and `description` frontmatter and the `skills/<name>/SKILL.md` layout. The MCP server uses `@modelcontextprotocol/server` v2 and stdio. CI validates the skill, runs 40 fixtures and 24 unit tests, builds the MCP server, runs an end-to-end stdio smoke test covering all six tools, self-tests the composite GitHub Action, and runs live PostgreSQL 17 integration jobs; individual IDE clients are not each tested in this repository.
+The Agent Skill uses only the standard `name` and `description` frontmatter and the `skills/<name>/SKILL.md` layout. The MCP server uses `@modelcontextprotocol/server` v2 and stdio. CI validates the skill, runs 40 fixtures and 27 unit tests, builds the MCP server, runs an end-to-end stdio smoke test covering all six tools, self-tests the composite GitHub Action, and runs live PostgreSQL 17 integration jobs; individual IDE clients are not each tested in this repository.
 
 ---
 
@@ -332,7 +333,7 @@ The Agent Skill uses only the standard `name` and `description` frontmatter and 
 - **Suppression requires a reason:** inline `ignore-next-line` directives without `reason: ...` do nothing, and CLI/config ignores are explicit and auditable.
 - **Opt-in database execution separated from read-only tools:** `analyze_migration.py`, `rewrite_migration.py`, `find_migrations.py`, all six MCP tools, and the composite GitHub Action never connect to a database. Only `verify_rollback.sh` (strictly localhost-only, no remote override) and `migrate.py` (localhost by default; non-local requires explicit `--allow-remote`) execute SQL through `psql`, and only when manually invoked. Both are live-tested against PostgreSQL 17 in CI. Review migration files before running them; SQL can have side effects beyond the target schema.
 - **Canonical-source and lookalike guidance:** [`docs/verify-before-you-install.md`](docs/verify-before-you-install.md) lists what to inspect in this repo or any fork before connecting it locally. See also [`SECURITY.md`](SECURITY.md) for the full policy and threat model.
-- **CI-audited:** every push and pull request validates the skill, scans `skills/` for network patterns, runs all 40 fixtures and 24 unit tests, builds and tests the MCP server, self-tests the composite GitHub Action on clean and expected-failure fixtures, and runs live PostgreSQL 17 integration for `migrate.py` (status/up/verify, CONCURRENTLY transaction policy, drift refusal) and `verify_rollback.sh`.
+- **CI-audited:** every push and pull request validates the skill, scans `skills/` for network patterns, runs all 40 fixtures and 27 unit tests, builds and tests the MCP server, self-tests the composite GitHub Action on clean and expected-failure fixtures, and runs live PostgreSQL 17 integration for `migrate.py` (status/up/verify, CONCURRENTLY transaction policy, drift refusal) and `verify_rollback.sh`.
 
 ---
 

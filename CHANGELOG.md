@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- `migrate.py` no longer passes a password embedded in the database URL as a `psql` command-line argument; it strips the password from the conninfo argument and passes it via the `PGPASSWORD` environment variable, with regression tests.
+
 ## [0.3.1] - 2026-12-17
 
 CI, verification, and documentation alignment release. The npm package `pg-migration-skill-mcp` remains at `0.3.0`; no npm republish is required for this release.
