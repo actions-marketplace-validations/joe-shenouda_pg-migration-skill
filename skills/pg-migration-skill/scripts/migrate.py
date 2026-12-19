@@ -23,7 +23,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -168,12 +168,31 @@ def has_drift(rows: Iterable[dict[str, object]]) -> bool:
     return any(row["state"] in {"drift", "missing"} for row in rows)
 
 
+def _psql_connection(database_url: str) -> tuple[str, str | None]:
+    """Return a password-less conninfo URL for argv plus the decoded password (if any)."""
+    parts = urlsplit(database_url)
+    if parts.scheme not in {"postgres", "postgresql"}:
+        raise ValueError("Database URL must start with postgres:// or postgresql://")
+    password = unquote(parts.password) if parts.password is not None else None
+    netloc = parts.netloc
+    if "@" in netloc:
+        userinfo, hostinfo = netloc.rsplit("@", 1)
+        user = userinfo.split(":", 1)[0]
+        netloc = (user + "@" + hostinfo) if user else hostinfo
+    conninfo = urlunsplit((parts.scheme, netloc, parts.path, parts.query, ""))
+    return conninfo, password
+
+
 def _psql(psql: str, database_url: str, script: str, tuples: bool = False) -> subprocess.CompletedProcess[str]:
-    args = [psql, database_url, "-X", "-q", "-v", "ON_ERROR_STOP=1"]
+    conninfo, password = _psql_connection(database_url)
+    args = [psql, conninfo, "-X", "-q", "-v", "ON_ERROR_STOP=1"]
     if tuples:
         args += ["-A", "-t"]
+    env = dict(os.environ)
+    if password is not None:
+        env["PGPASSWORD"] = password
     return subprocess.run(
-        args, input=script, text=True, encoding="utf-8", errors="replace", capture_output=True
+        args, input=script, text=True, encoding="utf-8", errors="replace", capture_output=True, env=env
     )
 
 

@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -77,6 +79,56 @@ class MigrateTests(unittest.TestCase):
             self.assertEqual(script.count("\\i '"), 2)
             self.assertIn("INSERT INTO pg_migration_skill_migrations", script)
             self.assertIn("drift detected for 000.sql", script)
+
+    def test_psql_connection_redacts_password_and_decodes_it(self) -> None:
+        conninfo, password = migrate._psql_connection(
+            "postgresql://alice:p%40ss%3Aword@localhost:5432/app?sslmode=require"
+        )
+        self.assertEqual(password, "p@ss:word")
+        self.assertEqual(conninfo, "postgresql://alice@localhost:5432/app?sslmode=require")
+        self.assertNotIn("p%40ss", conninfo)
+        self.assertNotIn("word", conninfo)
+        self.assertEqual(migrate._psql_connection("postgres://u@127.0.0.1/db"), ("postgres://u@127.0.0.1/db", None))
+
+    def test_psql_passes_password_only_via_environment(self) -> None:
+        calls = []
+
+        def fake_run(args, **kwargs):
+            calls.append((args, kwargs))
+            return subprocess.CompletedProcess(args, 0, "ok", "")
+
+        url = "postgresql://alice:p%40ss%3Aword@localhost:5432/app?sslmode=require"
+        with mock.patch.dict(os.environ, {"PATH": os.environ.get("PATH", "")}, clear=True), mock.patch.object(
+            migrate.subprocess, "run", side_effect=fake_run
+        ):
+            proc = migrate._psql("/usr/bin/psql", url, "SELECT 1;", tuples=True)
+
+        self.assertEqual(proc.returncode, 0)
+        args, kwargs = calls[0]
+        joined = " ".join(args)
+        self.assertNotIn("p@ss", joined)
+        self.assertNotIn("p%40ss", joined)
+        self.assertNotIn("word", joined)
+        self.assertIn("postgresql://alice@localhost:5432/app?sslmode=require", args)
+        self.assertEqual(kwargs["env"]["PGPASSWORD"], "p@ss:word")
+        self.assertIn("-A", args)
+        self.assertIn("-t", args)
+
+    def test_psql_without_url_password_leaves_environment_unchanged(self) -> None:
+        calls = []
+
+        def fake_run(args, **kwargs):
+            calls.append((args, kwargs))
+            return subprocess.CompletedProcess(args, 0, "", "")
+
+        with mock.patch.dict(os.environ, {"PATH": os.environ.get("PATH", "")}, clear=True), mock.patch.object(
+            migrate.subprocess, "run", side_effect=fake_run
+        ):
+            migrate._psql("/usr/bin/psql", "postgres://u@127.0.0.1:5432/db", "SELECT 1;")
+
+        args, kwargs = calls[0]
+        self.assertIn("postgres://u@127.0.0.1:5432/db", args)
+        self.assertNotIn("PGPASSWORD", kwargs["env"])
 
     def test_remote_url_refused_without_allow_remote(self) -> None:
         proc = subprocess.run(

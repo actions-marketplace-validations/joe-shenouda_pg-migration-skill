@@ -22,7 +22,7 @@ This document expands the short comparison in the root README. It is based on th
 4. **Execution parity with a guarded runner:** advisory lock, SHA-256 drift detection, per-file transaction policy, dry-run, and a localhost-by-default URL guard (`--allow-remote` required otherwise). Live-tested against PostgreSQL 17 in CI.
 5. **CI-native formats:** GitHub annotations, SARIF 2.1.0, Markdown reports, JSON, `--fail-on` thresholds, config ignores, and a composite GitHub Action that is self-tested in CI.
 6. **Framework discovery:** Prisma and Drizzle migration folder detection, contributed through merged community PR #4.
-7. **Proof over hype:** 40 deterministic fixtures with an auditable baseline, 24 unit tests, a live PostgreSQL integration job, no fabricated LLM benchmark, and zero mandatory API keys.
+7. **Proof over hype:** 40 deterministic fixtures with an auditable baseline, 27 unit tests, a live PostgreSQL integration job, no fabricated LLM benchmark, and zero mandatory API keys.
 
 ## Recommended combination
 
