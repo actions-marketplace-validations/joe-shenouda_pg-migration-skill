@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-19
+
 ### Security
 
 - `migrate.py` no longer passes a password embedded in the database URL as a `psql` command-line argument; it strips the password from the conninfo argument and passes it via the `PGPASSWORD` environment variable, with regression tests.
