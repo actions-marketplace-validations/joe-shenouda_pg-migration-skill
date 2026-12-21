@@ -21,6 +21,9 @@ An open **Agent Skill** (`SKILL.md`) + **MCP Server** (6 tools) + deterministic 
 
 ---
 
+
+Project page: [www.shenouda.nl/pg-migration-skill](https://www.shenouda.nl/pg-migration-skill/).
+
 ## Quick Start (30 Seconds)
 
 ### Option A: Install as an Agent Skill (Recommended)
