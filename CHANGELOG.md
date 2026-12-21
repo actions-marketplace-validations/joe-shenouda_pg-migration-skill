@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Added the project homepage source at `docs/shenouda-page/index.html`, published at https://www.shenouda.nl/pg-migration-skill/, and pointed the npm package `homepage` field there.
+
 ### Security
 
 - MCP handlers now run bundled Python helpers with `-B -s` plus `PYTHONDONTWRITEBYTECODE=1` and `PYTHONNOUSERSITE=1`, guaranteeing no bytecode or user-site writes.
