@@ -1,0 +1,12 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.joe-shenouda/pg-migration-skill",
+  "title": "pg-migration-skill",
+  "description": "Read-only MCP server flagging PostgreSQL DDL lock hazards in migrations before they run.",
+  "version": "0.3.0",
+  "websiteUrl": "https://www.shenouda.nl/coding/#repo-pg-migration-skill",
+  "repository": {
+    "url": "https://github.com/joe-shenouda/pg-migration-skill",
+    "source": "github"
+  }
+}
