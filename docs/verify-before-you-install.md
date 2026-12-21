@@ -67,10 +67,10 @@ The third command should print nothing. For `verify_rollback.sh`, confirm that i
 
 Open `mcp-server/src/index.ts` and confirm:
 
-- only the six documented read-only tools are registered: `audit_migration_sql`, `lint_migration_sql`, `scan_migrations_directory`, `rewrite_migration_sql`, `list_migration_rules`, and `find_migration_files`;
+- only the six documented local analysis tools are registered: `audit_migration_sql`, `lint_migration_sql`, `scan_migrations_directory`, `rewrite_migration_sql`, `list_migration_rules`, and `find_migration_files`;
 - `inputSchema`, `outputSchema`, and `structuredContent` match what the tool actually returns;
-- annotations say `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: false`;
-- child processes only call bundled Python scripts with argument arrays (no shell); the database runner `migrate.py` is not exposed over MCP;
+- annotations intentionally set `readOnlyHint: false` (subprocess execution), `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: false`;
+- child processes only call bundled Python scripts with argument arrays (no shell) using `-B -s` (no bytecode or user-site writes); the database runner `migrate.py` is not exposed over MCP;
 - there are no database URLs, API keys, network clients, or `console.log()` calls on stdout.
 
 ```bash

@@ -1,7 +1,7 @@
 {
   "name": "pg-migration-skill-mcp",
   "version": "0.3.0",
-  "description": "Read-only MCP v2 stdio server that runs the pg-migration-skill PostgreSQL DDL lock-hazard analyzer locally.",
+  "description": "Local static-analysis MCP v2 stdio server for pg-migration-skill. Effects are read-only (no file writes, SQL execution, database connections, or network access); handlers run bundled local Python helpers as subprocesses.",
   "license": "MIT",
   "author": "Joe Shenouda",
   "homepage": "https://github.com/joe-shenouda/pg-migration-skill#readme",

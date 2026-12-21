@@ -16,7 +16,7 @@
 - `skills/pg-migration-skill/scripts/` - `analyze_migration.py` (15 rules, 5 output formats), `rewrite_migration.py`, `migrate.py`, `find_migrations.py`, `verify_rollback.sh`
 - `skills/pg-migration-skill/references/` - Lock matrix and expand-and-contract playbooks, loaded on demand
 - `skills/pg-migration-skill/assets/` - Report template
-- `mcp-server/src/` - TypeScript MCP v2 stdio server with 6 read-only tools (`@modelcontextprotocol/server` + `zod`)
+- `mcp-server/src/` - TypeScript MCP v2 stdio server with 6 local analysis tools (read-only effects; handlers run bundled Python helpers as subprocesses) (`@modelcontextprotocol/server` + `zod`)
 - `mcp-server/scripts/copy-scripts.mjs` - Bundles all Python helper scripts into `dist/` for the self-contained npm package
 - `mcp-server/test/` - End-to-end stdio smoke test covering all six tools
 - `action.yml` - Composite GitHub Action
@@ -30,7 +30,7 @@
 - Never use `console.log()` in `mcp-server/src/`; stdout is reserved for MCP JSON-RPC. Use `console.error()`.
 - Every detection rule requires at least one fixture in `evals/cases/`, an entry in `evals/expected.json`, and a passing `python3 evals/run_evals.py`.
 - Keep SKILL.md frontmatter to `name` and `description` only, under 600 characters total; keep SKILL.md under 300 lines.
-- Keep the MCP server read-only: explicit `inputSchema`, `outputSchema`, and `structuredContent`; no database connections; stderr for logs.
+- Keep the MCP server's effects read-only: explicit `inputSchema`, `outputSchema`, and `structuredContent`; handlers may run bundled local Python helpers as subprocesses with `-B -s` (no file, database, or network writes); no database connections; stderr for logs; keep tool annotations accurate (`readOnlyHint: false` while handlers spawn a subprocess).
 - Never execute SQL against a production or shared database. `verify_rollback.sh` and `migrate.py` are localhost-only unless `--allow-remote` is explicitly requested by the user.
 - Keep the MCP package self-contained: `npm run build` must copy all Python scripts into `dist/` and `npm pack` must include them.
 - Update `README.md` benchmark numbers, `evals/README.md`, and `CHANGELOG.md` when rules or results change.

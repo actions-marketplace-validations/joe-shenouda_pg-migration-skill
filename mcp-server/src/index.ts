@@ -134,9 +134,16 @@ function pythonCandidates(): string[] {
 
 function spawnPython(python: string, script: string, args: string[], input?: string): Promise<RunResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn(python, [script, ...args], {
+    const childEnv: NodeJS.ProcessEnv = {
+      ...process.env,
+      PYTHONDONTWRITEBYTECODE: "1",
+      PYTHONNOUSERSITE: "1",
+    };
+    // -B disables .pyc writes; -s ignores the user site-packages directory.
+    const child = spawn(python, ["-B", "-s", script, ...args], {
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
+      env: childEnv,
     });
     let stdout = "";
     let stderr = "";
@@ -232,8 +239,12 @@ function auditFromPayload(parsed: AnalyzerPayload): { safe: boolean; count: numb
   };
 }
 
-const READ_ONLY_ANNOTATIONS = {
-  readOnlyHint: true,
+// Tools have read-only effects (no file, database, or network writes), but each
+// handler executes a bundled local Python helper as a subprocess. We deliberately
+// set readOnlyHint: false so MCP clients do not auto-approve process execution
+// based on a static annotation, and so annotations match the disclosed behaviour.
+const LOCAL_TOOL_ANNOTATIONS = {
+  readOnlyHint: false,
   destructiveHint: false,
   idempotentHint: true,
   openWorldHint: false,
@@ -247,12 +258,12 @@ function createServer(): McpServer {
     {
       title: "Audit PostgreSQL Migration File",
       description:
-        "Statically inspects a local PostgreSQL .sql migration file for blocking locks, table rewrites, transaction-invalid concurrent indexes, breaking column changes, destructive statements, and missing lock_timeout guards. Read-only; never executes SQL.",
+        "Executes the bundled local Python helper analyze_migration.py as a subprocess to statically inspect a local PostgreSQL .sql migration file for blocking locks, table rewrites, transaction-invalid concurrent indexes, breaking column changes, destructive statements, and missing lock_timeout guards. No file writes, no SQL execution, no database connection, no network access.",
       inputSchema: z.object({
         filePath: z.string().min(1).describe("Path to the local .sql migration file (absolute path recommended)"),
       }),
       outputSchema: AuditOutputSchema,
-      annotations: READ_ONLY_ANNOTATIONS,
+      annotations: LOCAL_TOOL_ANNOTATIONS,
     },
     async ({ filePath }) => {
       try {
@@ -279,7 +290,7 @@ function createServer(): McpServer {
     {
       title: "Lint Raw PostgreSQL Migration SQL",
       description:
-        "Runs the same 15 deterministic lock-hazard rules on raw SQL text. Optionally assumes the migration runner wraps the script in a transaction so CONCURRENTLY statements are flagged as PG006. Read-only.",
+        "Executes the bundled local Python helper analyze_migration.py as a subprocess on raw SQL text using the same 15 deterministic lock-hazard rules. Optionally assumes the migration runner wraps the script in a transaction so CONCURRENTLY statements are flagged as PG006. No file writes, no SQL execution, no database connection, no network access.",
       inputSchema: z.object({
         sql: z.string().min(1).describe("PostgreSQL migration SQL text to analyze"),
         assumeTransaction: z
@@ -288,7 +299,7 @@ function createServer(): McpServer {
           .describe("Treat the script as wrapped in a transaction (flags CONCURRENTLY as PG006)"),
       }),
       outputSchema: AuditOutputSchema,
-      annotations: READ_ONLY_ANNOTATIONS,
+      annotations: LOCAL_TOOL_ANNOTATIONS,
     },
     async ({ sql, assumeTransaction }) => {
       try {
@@ -316,12 +327,12 @@ function createServer(): McpServer {
     {
       title: "Scan Migrations Directory",
       description:
-        "Recursively finds .sql files in a directory (skipping .git, node_modules, virtualenvs, dist, and build) and audits each one with all 15 rules. Read-only.",
+        "Executes the bundled local Python helper analyze_migration.py as a subprocess to recursively find .sql files in a directory (skipping .git, node_modules, virtualenvs, dist, and build) and audit each one with all 15 rules. No file writes, no SQL execution, no database connection, no network access.",
       inputSchema: z.object({
         directory: z.string().min(1).describe("Directory containing .sql migration files (absolute path recommended)"),
       }),
       outputSchema: ScanOutputSchema,
-      annotations: READ_ONLY_ANNOTATIONS,
+      annotations: LOCAL_TOOL_ANNOTATIONS,
     },
     async ({ directory }) => {
       try {
@@ -361,13 +372,13 @@ function createServer(): McpServer {
     {
       title: "Rewrite Safe PostgreSQL Migration",
       description:
-        "Deterministically applies mechanical zero-downtime fixes (CONCURRENTLY for indexes, NOT VALID for CHECK/FOREIGN KEY constraints, lock_timeout header) to raw SQL or a local file and returns the rewritten SQL, applied fixes, and remaining manual findings. Does not modify files. Read-only.",
+        "Executes the bundled local Python helper rewrite_migration.py as a subprocess to deterministically apply mechanical zero-downtime fixes (CONCURRENTLY for indexes, NOT VALID for CHECK/FOREIGN KEY constraints, lock_timeout header) to raw SQL or a local file, returning the rewritten SQL, applied fixes, and remaining manual findings. Returns text only: no file writes, no SQL execution, no database connection, no network access.",
       inputSchema: z.object({
         filePath: z.string().min(1).optional().describe("Path to a local .sql file to rewrite"),
         sql: z.string().optional().describe("Raw SQL text to rewrite instead of a file"),
       }),
       outputSchema: RewriteOutputSchema,
-      annotations: READ_ONLY_ANNOTATIONS,
+      annotations: LOCAL_TOOL_ANNOTATIONS,
     },
     async ({ filePath, sql }) => {
       try {
@@ -414,12 +425,12 @@ function createServer(): McpServer {
     {
       title: "List Migration Rules",
       description:
-        "Lists all deterministic PostgreSQL migration rules (PG001-PG015) with severity, summary, and remediation. Optionally filter to a single rule ID. Read-only.",
+        "Executes the bundled local Python helper analyze_migration.py --list-rules as a subprocess to list all deterministic PostgreSQL migration rules (PG001-PG015) with severity, summary, and remediation. Optionally filter to a single rule ID. No file writes, no SQL execution, no database connection, no network access.",
       inputSchema: z.object({
         ruleId: z.string().optional().describe("Optional rule ID to explain, for example PG006"),
       }),
       outputSchema: RulesOutputSchema,
-      annotations: READ_ONLY_ANNOTATIONS,
+      annotations: LOCAL_TOOL_ANNOTATIONS,
     },
     async ({ ruleId }) => {
       try {
@@ -448,12 +459,12 @@ function createServer(): McpServer {
     {
       title: "Find Prisma and Drizzle Migrations",
       description:
-        "Safely discovers generated SQL migration files in conventional Prisma (prisma/migrations) and Drizzle (drizzle, src/db/migrations, db/migrations) folders under a project root. Read-only.",
+        "Executes the bundled local Python helper find_migrations.py as a subprocess to safely discover generated SQL migration files in conventional Prisma (prisma/migrations) and Drizzle (drizzle, src/db/migrations, db/migrations) folders under a project root. No file writes, no SQL execution, no database connection, no network access.",
       inputSchema: z.object({
         root: z.string().min(1).describe("Project root directory to scan (absolute path recommended)"),
       }),
       outputSchema: FindMigrationsOutputSchema,
-      annotations: READ_ONLY_ANNOTATIONS,
+      annotations: LOCAL_TOOL_ANNOTATIONS,
     },
     async ({ root }) => {
       try {
@@ -483,7 +494,7 @@ function createServer(): McpServer {
   return server;
 }
 
-console.error("[" + SERVER_NAME + "] MCP server v" + SERVER_VERSION + " listening on stdio (local, read-only)");
+console.error("[" + SERVER_NAME + "] MCP server v" + SERVER_VERSION + " listening on stdio (local, no file writes; runs bundled Python subprocesses)");
 
 const handle = serveStdio(createServer, {
   onerror: (error) => {

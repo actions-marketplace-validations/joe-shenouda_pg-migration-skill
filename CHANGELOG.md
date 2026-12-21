@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- MCP handlers now run bundled Python helpers with `-B -s` plus `PYTHONDONTWRITEBYTECODE=1` and `PYTHONNOUSERSITE=1`, guaranteeing no bytecode or user-site writes.
+- MCP tool annotations now set `readOnlyHint: false` (with `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`) because each handler executes a local subprocess and should not be auto-approved as strictly non-executing.
+- All six MCP tool descriptions now explicitly disclose bundled local Python subprocess execution and state that no files, SQL, database connections, or network access occur.
+
 ## [0.3.3] - 2026-12-19
 
 ### Security
