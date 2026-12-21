@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- Added the project homepage source at `docs/shenouda-page/index.html`, published at https://www.shenouda.nl/pg-migration-skill/, and pointed the npm package `homepage` field there.
+- Added the project homepage source at `docs/shenouda-page/index.html`, published at https://www.shenouda.nl/pg-migration-skill/, and pointed the npm package `homepage` field and MCP Registry `server.json` `websiteUrl` there.
 
 ### Security
 

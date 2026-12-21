@@ -4,7 +4,7 @@
   "title": "pg-migration-skill",
   "description": "Read-only MCP server flagging PostgreSQL DDL lock hazards in migrations before they run.",
   "version": "0.3.0",
-  "websiteUrl": "https://www.shenouda.nl/coding/#repo-pg-migration-skill",
+  "websiteUrl": "https://www.shenouda.nl/pg-migration-skill/",
   "repository": {
     "url": "https://github.com/joe-shenouda/pg-migration-skill",
     "source": "github"
