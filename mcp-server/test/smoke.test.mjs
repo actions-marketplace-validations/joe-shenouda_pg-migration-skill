@@ -64,7 +64,7 @@ class Client {
   }
 }
 
-test("MCP server exposes six read-only tools with structured output", async () => {
+test("MCP server exposes six local analysis tools with disclosed subprocess execution", async () => {
   for (const name of ["analyze_migration.py", "rewrite_migration.py", "migrate.py", "find_migrations.py"]) {
     assert.ok(
       fs.existsSync(path.join(path.dirname(SERVER), name)),
@@ -94,9 +94,14 @@ test("MCP server exposes six read-only tools with structured output", async () =
       "scan_migrations_directory",
     ]);
     for (const tool of list.result.tools) {
-      assert.equal(tool.annotations.readOnlyHint, true);
+      assert.equal(tool.annotations.readOnlyHint, false);
       assert.equal(tool.annotations.destructiveHint, false);
+      assert.equal(tool.annotations.idempotentHint, true);
       assert.equal(tool.annotations.openWorldHint, false);
+      assert.match(tool.description, /bundled local Python helper/i);
+      assert.match(tool.description, /as a subprocess/i);
+      assert.match(tool.description, /No file writes/i);
+      assert.match(tool.description, /no network access/i);
       assert.ok(tool.outputSchema, `${tool.name} advertises an outputSchema`);
     }
 
@@ -177,6 +182,9 @@ test("MCP server exposes six read-only tools with structured output", async () =
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+
+    const cacheDir = path.join(path.dirname(SERVER), "__pycache__");
+    assert.equal(fs.existsSync(cacheDir), false, "bundled Python helpers must not write __pycache__");
   } finally {
     client.close();
   }

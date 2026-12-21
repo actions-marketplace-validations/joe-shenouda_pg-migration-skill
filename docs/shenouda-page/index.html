@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-DYDFW7EL6L"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-DYDFW7EL6L');
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07111f">
+<title>pg-migration-skill — PostgreSQL Migration Lock-Hazard Guard for AI Coding Agents</title>
+<meta name="description" content="pg-migration-skill audits AI-generated PostgreSQL migrations with 15 deterministic lock-hazard rules, rewrites the mechanical fixes, and serves 6 local MCP tools. Open source, 100% local.">
+<meta name="author" content="Joseph Shenouda">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.shenouda.nl/pg-migration-skill/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Joseph Shenouda">
+<meta property="og:title" content="pg-migration-skill — PostgreSQL Migration Lock-Hazard Guard for AI Coding Agents">
+<meta property="og:description" content="Stop AI coding agents from shipping table-locking PostgreSQL migrations. 15 deterministic rules, a safe rewriter, and 6 local MCP tools with zero network calls.">
+<meta property="og:url" content="https://www.shenouda.nl/pg-migration-skill/">
+<meta property="og:image" content="https://www.shenouda.nl/og/v2/home.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="pg-migration-skill — PostgreSQL Migration Lock-Hazard Guard for AI Coding Agents">
+<meta name="twitter:description" content="Stop AI coding agents from shipping table-locking PostgreSQL migrations. 15 deterministic rules, a safe rewriter, and 6 local MCP tools with zero network calls.">
+<meta name="twitter:image" content="https://www.shenouda.nl/og/v2/home.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"pg-migration-skill","alternateName":"pg-migration-skill-mcp","url":"https://www.shenouda.nl/pg-migration-skill/","description":"Agent Skill, deterministic SQL analyzer, safe rewriter, and local MCP v2 server that catch table-locking PostgreSQL migrations before production.","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","inLanguage":"en","softwareVersion":"0.3.3","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"sameAs":["https://github.com/joe-shenouda/pg-migration-skill","https://www.npmjs.com/package/pg-migration-skill-mcp","https://github.com/marketplace/actions/pg-migration-skill"],"author":{"@type":"Person","name":"Joseph Shenouda","url":"https://www.shenouda.nl/"},"publisher":{"@type":"Person","name":"Joseph Shenouda","url":"https://www.shenouda.nl/"}}</script>
+<style>
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:400;src:url(/cf-fonts/v/dm-sans/5.2.8/latin/wght/normal.woff2) format('woff2');font-display:swap;}
+:root{
+  --navy:#07111f; --navy-2:#0c1a2b; --ink:#102033; --body:#46566b; --muted:#718095;
+  --line:#dfe6ed; --soft:#f5f8fa; --soft-2:#edf5f4; --white:#fff;
+  --teal:#0d8f7d; --teal-2:#28c7a9; --teal-pale:#e8f8f5;
+  --shadow:0 24px 70px rgba(7,17,31,.12); --shadow-sm:0 10px 32px rgba(7,17,31,.08);
+  --radius:22px; --radius-sm:14px;
+  --sans:'DM Sans',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --display:'Manrope','DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--white);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--teal);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+img,svg{max-width:100%}
+.hero-grid>*,.split>*{min-width:0}
+.nav{position:sticky;top:0;z-index:20;background:rgba(7,17,31,.94);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.08)}
+.nav-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px;padding-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;letter-spacing:-.01em;font-family:var(--display)}
+.brand-mark{display:inline-flex;width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--teal),var(--teal-2));align-items:center;justify-content:center;color:#04110f;font-weight:800;font-size:12px}
+.nav-links{display:flex;gap:18px;align-items:center;flex-wrap:wrap;font-size:14px}
+.nav-links a{color:#c8d6e4}
+.nav-links a:hover{color:#fff;text-decoration:none}
+.hero{background:radial-gradient(1100px 480px at 78% -8%,rgba(40,199,169,.25),transparent 62%),radial-gradient(800px 400px at 0% 100%,rgba(13,143,125,.22),transparent 60%),var(--navy);color:#fff;padding:76px 0 64px;overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:1.06fr .94fr;gap:42px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal-2);font-weight:700;margin-bottom:14px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);font-size:13px;color:#d9e8f2;margin:0 8px 8px 0}
+h1{font-family:var(--display);font-size:clamp(36px,5.2vw,58px);line-height:1.04;letter-spacing:-.03em;margin:0 0 18px;font-weight:800}
+h1 span{color:var(--teal-2)}
+.lede{font-size:18px;color:#c4d4e2;max-width:58ch;margin:0 0 24px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:700;font-size:15px;border:1px solid transparent;transition:transform .12s ease,background .12s ease}
+.btn:hover{text-decoration:none;transform:translateY(-1px)}
+.btn-primary{background:linear-gradient(135deg,var(--teal),var(--teal-2));color:#04110f}
+.btn-ghost{border-color:rgba(255,255,255,.24);color:#fff;background:rgba(255,255,255,.04)}
+.btn-ghost:hover{background:rgba(255,255,255,.1)}
+.hero-note{font-size:13px;color:#8ea6ba;margin:0}
+.terminal{background:#050d18;border:1px solid rgba(255,255,255,.12);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.4);overflow:hidden;font-family:var(--mono);font-size:12.5px;line-height:1.7}
+.terminal-bar{display:flex;align-items:center;gap:6px;padding:11px 14px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.08)}
+.dot{width:10px;height:10px;border-radius:50%;background:#3a4a5c}
+.dot:nth-child(1){background:#ff5f57}.dot:nth-child(2){background:#febc2e}.dot:nth-child(3){background:#28c840}
+.terminal-title{margin-left:8px;color:#8195a8;font-size:12px}
+.terminal-body{padding:16px 18px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#d7e5ef}
+.prompt{color:var(--teal-2)}
+.cmd{color:#fff}
+.block{color:#ff8b7f}
+.warn{color:#fcd34d}
+.allow{color:#6ee7b7}
+.muted{color:#8195a8}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:38px}
+.stat{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:16px 18px}
+.stat strong{display:block;font-family:var(--display);font-size:26px;line-height:1.1;color:#fff}
+.stat span{font-size:13px;color:#9fb4c7}
+main section{padding:70px 0;border-bottom:1px solid var(--line)}
+main section:last-of-type{border-bottom:0}
+.section-head{max-width:74ch;margin-bottom:30px}
+.kicker{color:var(--teal);font-weight:700;text-transform:uppercase;letter-spacing:.12em;font-size:12px;margin-bottom:8px}
+h2{font-family:var(--display);font-size:clamp(28px,3.6vw,40px);line-height:1.12;letter-spacing:-.02em;margin:0 0 12px;color:var(--navy)}
+h3{font-family:var(--display);font-size:20px;line-height:1.25;margin:0 0 8px;color:var(--navy)}
+p{margin:0 0 14px;color:var(--body)}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:22px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow-sm)}
+.card.soft{background:var(--soft)}
+.card p:last-child{margin-bottom:0}
+.icon{width:42px;height:42px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:var(--teal-pale);color:var(--teal);font-size:20px;font-weight:800;margin-bottom:14px}
+.tag{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--teal-pale);color:#0a6b5e;font-size:11.5px;font-weight:700;letter-spacing:.02em;margin-bottom:10px}
+.codebox{background:var(--navy);color:#d7e5ef;border-radius:18px;padding:20px 22px;font-family:var(--mono);font-size:13px;line-height:1.75;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;box-shadow:var(--shadow)}
+.codebox .c{color:#7f96aa}.codebox .g{color:#6ee7b7}.codebox .y{color:#fcd34d}.codebox .r{color:#ff9b8f}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--white);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--soft);font-family:var(--display);color:var(--navy);font-size:13px;letter-spacing:.01em}
+tr:last-child td{border-bottom:0}
+code{font-family:var(--mono);font-size:.92em;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:#0b3b36}
+td code,th code{white-space:nowrap}
+.table-wrap{width:100%;overflow-x:auto;border-radius:16px}
+.sev{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.05em}
+.sev-critical{background:#fde8e8;color:#b42318}
+.sev-high{background:#fef3c7;color:#92400e}
+.split{display:grid;grid-template-columns:1fr .95fr;gap:34px;align-items:center}
+.checklist{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.checklist li{display:flex;gap:11px;align-items:flex-start;color:var(--body)}
+.checklist .tick{flex:0 0 22px;height:22px;border-radius:50%;background:var(--teal-pale);color:var(--teal);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;margin-top:2px}
+.callout{background:linear-gradient(135deg,#07111f,#0c2630);color:#d7e5ef;border-radius:var(--radius);padding:30px;box-shadow:var(--shadow)}
+.callout h2{color:#fff;font-size:28px}
+.callout p{color:#b6cad9}
+.callout .btn-primary{margin-top:6px}
+footer{background:var(--navy);color:#9fb4c7;padding:34px 0;font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center}
+footer a{color:#cfe0ec}
+footer a:hover{color:#fff}
+@media(max-width:900px){.hero-grid,.split{grid-template-columns:1fr}.grid-3{grid-template-columns:1fr 1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.grid-2,.grid-3{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.nav-links{display:none}.hero{padding:54px 0 46px}main section{padding:52px 0}}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Primary">
+  <div class="wrap nav-inner">
+    <a class="brand" href="https://www.shenouda.nl/pg-migration-skill/">
+      <span class="brand-mark">PG</span>
+      <span>pg-migration-skill</span>
+    </a>
+    <div class="nav-links">
+      <a href="#why">Why</a>
+      <a href="#rules">15 rules</a>
+      <a href="#rewrite">Rewriter</a>
+      <a href="#mcp-tools">MCP tools</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#quick-start">Quick start</a>
+      <a href="https://github.com/joe-shenouda/pg-migration-skill" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow">PostgreSQL 14&ndash;18 &middot; Agent Skill + MCP server</div>
+        <h1>Stop table-locking migrations <span>before production.</span></h1>
+        <p class="lede">pg-migration-skill audits AI-generated PostgreSQL migrations with 15 deterministic lock-hazard rules, rewrites the mechanical zero-downtime fixes, and serves six local MCP tools. 100% local, zero cloud API keys.</p>
+        <div>
+          <span class="pill">Open source &middot; MIT</span>
+          <span class="pill">15 deterministic rules</span>
+          <span class="pill">6 local MCP tools</span>
+          <span class="pill">Zero network calls</span>
+          <span class="pill">Python 3.10+ &middot; Node 22.20+</span>
+        </div>
+        <div class="hero-actions" style="margin-top:20px">
+          <a class="btn btn-primary" href="https://github.com/joe-shenouda/pg-migration-skill" target="_blank" rel="noopener">View on GitHub</a>
+          <a class="btn btn-ghost" href="#quick-start">Quick start</a>
+        </div>
+        <p class="hero-note">Built and maintained by Joseph Shenouda. Source of record: github.com/joe-shenouda/pg-migration-skill</p>
+      </div>
+      <div class="terminal" aria-label="Terminal demo">
+        <div class="terminal-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="terminal-title">pg-migration-skill &middot; local CLI</span></div>
+        <div class="terminal-body"><span class="prompt">$</span> <span class="cmd">analyze_migration.py migration.sql --format text</span>
+<span class="block">[CRITICAL] PG001 (line 1): SHARE (blocks all writes)</span>
+  CREATE INDEX idx_orders_user_id ON orders (user_id)
+<span class="block">[CRITICAL] PG002 (line 2): SHARE ROW EXCLUSIVE (blocks writes; validates existing rows)</span>
+<span class="warn">[HIGH] PG005 (line 2): ACCESS EXCLUSIVE (lock-queue pile-up hazard)</span>
+
+<span class="prompt">$</span> <span class="cmd">rewrite_migration.py migration.sql --format diff</span>
++SET lock_timeout = '2s';
++CREATE INDEX CONCURRENTLY idx_orders_user_id ON orders (user_id);
++ALTER TABLE orders ADD CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users(id) NOT VALID;
+<span class="allow"># 0 findings remain &middot; exit 0</span></div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><strong>15</strong><span>deterministic rules (PG001&ndash;PG015)</span></div>
+      <div class="stat"><strong>40/40</strong><span>fixture verdicts vs 28/40 regex baseline</span></div>
+      <div class="stat"><strong>6</strong><span>local MCP tools, stdio only</span></div>
+      <div class="stat"><strong>0</strong><span>network calls, cloud keys, or telemetry</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="why">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">Why it exists</div>
+      <h2>Agents write migrations that are valid SQL and still take the site down.</h2>
+      <p>Default coding agents routinely generate syntactically correct DDL that blocks writes or rewrites million-row tables. pg-migration-skill runs at agent time: the Skill tells the agent what to check, the analyzer catches the hazards, and the rewriter applies the safe mechanical fixes deterministically.</p>
+    </div>
+    <div class="grid-2">
+      <div class="card soft">
+        <div class="icon">!</div>
+        <h3>Blocking locks on large tables</h3>
+        <p><code>CREATE INDEX</code> without <code>CONCURRENTLY</code> takes a SHARE lock that blocks every write. <code>ALTER TABLE</code> without <code>lock_timeout</code> can queue behind a long query and stall the whole table.</p>
+      </div>
+      <div class="card soft">
+        <div class="icon">&#8635;</div>
+        <h3>Silent rewrites and irreversible loss</h3>
+        <p>Volatile defaults, SERIAL types, stored generated columns, type changes, <code>DROP TABLE</code>, and unbounded <code>UPDATE</code>/<code>DELETE</code> can rewrite or wipe data with no easy rollback.</p>
+      </div>
+    </div>
+    <div class="table-wrap" style="margin-top:24px">
+    <table>
+      <thead><tr><th>Scenario</th><th>Raw agent output</th><th>With pg-migration-skill</th></tr></thead>
+      <tbody>
+        <tr><td>Adding an index</td><td><code>CREATE INDEX ...</code> blocks all writes</td><td>Rewrites to <code>CREATE INDEX CONCURRENTLY</code> outside a transaction block</td></tr>
+        <tr><td>Adding a CHECK or foreign key</td><td>Validates every row while holding a blocking DDL lock</td><td>Adds the constraint <code>NOT VALID</code>, then a separate <code>VALIDATE CONSTRAINT</code> step</td></tr>
+        <tr><td>Column type change (INT to BIGINT)</td><td>Rewrites the table and rebuilds indexes</td><td>Switches to an expand-and-contract, multi-deployment plan</td></tr>
+        <tr><td>Volatile default, SERIAL, or stored generated column</td><td>Rewrites the whole table</td><td>Adds a nullable column, backfills in batches, then sets the default</td></tr>
+        <tr><td>DROP TABLE, TRUNCATE, unbounded UPDATE/DELETE</td><td>Irreversible data loss or full-table locks</td><td>Requires a reviewed plan: archive, batched writes, or expand-and-contract</td></tr>
+        <tr><td>Rollback and drift safety</td><td>Unverified guess</td><td><code>verify_rollback.sh</code> for up/down/up, plus an optional runner with advisory lock, SHA-256 drift detection, and transaction policy</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section id="rules">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">15 deterministic rules</div>
+      <h2>What the analyzer catches.</h2>
+      <p>The analyzer parses top-level PostgreSQL DDL (comments, dollar-quoted bodies, quoted identifiers, multi-line statements, multiple ALTER actions, assumed transactions, and tables created earlier in the same migration). It never executes SQL and never connects to a database.</p>
+    </div>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Rule</th><th>Severity</th><th>Hazard</th></tr></thead>
+      <tbody>
+        <tr><td><code>PG001</code></td><td><span class="sev sev-critical">CRITICAL</span></td><td><code>CREATE INDEX</code> without <code>CONCURRENTLY</code> (SHARE lock blocks writes)</td></tr>
+        <tr><td><code>PG002</code></td><td><span class="sev sev-critical">CRITICAL</span></td><td><code>ADD CONSTRAINT</code> CHECK/FK/NOT NULL without <code>NOT VALID</code>, or UNIQUE/PK/EXCLUDE without <code>USING INDEX</code></td></tr>
+        <tr><td><code>PG003</code></td><td><span class="sev sev-critical">CRITICAL</span></td><td><code>ALTER COLUMN ... TYPE</code> (ACCESS EXCLUSIVE; flags every type change for rewrite review)</td></tr>
+        <tr><td><code>PG004</code></td><td><span class="sev sev-high">HIGH</span></td><td><code>DROP INDEX</code> without <code>CONCURRENTLY</code></td></tr>
+        <tr><td><code>PG005</code></td><td><span class="sev sev-high">HIGH</span></td><td><code>ALTER TABLE</code> without an active <code>lock_timeout</code></td></tr>
+        <tr><td><code>PG006</code></td><td><span class="sev sev-critical">CRITICAL</span></td><td><code>CREATE/DROP INDEX CONCURRENTLY</code> inside a transaction block</td></tr>
+        <tr><td><code>PG007</code></td><td><span class="sev sev-critical">CRITICAL</span></td><td>Table-rewriting <code>ADD COLUMN</code>: volatile DEFAULT, SERIAL/BIGSERIAL/SMALLSERIAL type, or stored generated column</td></tr>
+        <tr><td><code>PG008</code></td><td><span class="sev sev-high">HIGH</span></td><td><code>DROP COLUMN</code> or <code>RENAME</code> that breaks running application versions</td></tr>
+        <tr><td><code>PG009</code></td><td><span class="sev sev-critical">CRITICAL</span></td><td><code>DROP TABLE</code> (ACCESS EXCLUSIVE, irreversible data loss)</td></tr>
+        <tr><td><code>PG010</code></td><td><span class="sev sev-critical">CRITICAL</span></td><td><code>TRUNCATE</code> (ACCESS EXCLUSIVE, irreversible without backup)</td></tr>
+        <tr><td><code>PG011</code></td><td><span class="sev sev-high">HIGH</span></td><td>Full-table <code>UPDATE</code> or <code>DELETE</code> without a real top-level <code>WHERE</code></td></tr>
+        <tr><td><code>PG012</code></td><td><span class="sev sev-high">HIGH</span></td><td><code>ADD COLUMN ... NOT NULL</code> without <code>DEFAULT</code> (fails on non-empty tables)</td></tr>
+        <tr><td><code>PG013</code></td><td><span class="sev sev-high">HIGH</span></td><td><code>SET NOT NULL</code> without a validated <code>CHECK (column IS NOT NULL)</code> proof</td></tr>
+        <tr><td><code>PG014</code></td><td><span class="sev sev-high">HIGH</span></td><td><code>REINDEX</code> without <code>CONCURRENTLY</code></td></tr>
+        <tr><td><code>PG015</code></td><td><span class="sev sev-high">HIGH</span></td><td><code>VACUUM FULL</code> or <code>CLUSTER</code> (full-table ACCESS EXCLUSIVE rewrite)</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="margin-top:18px;font-size:14px">Inline suppression requires a written reason: <code>-- pg-migration-skill: ignore-next-line PG001 reason: &lt;why&gt;</code>. Missing the reason leaves the finding active. PG 11+ constant defaults are metadata-only and do not trigger PG007.</p>
+  </div>
+</section>
+
+<section id="rewrite">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <div class="kicker">Deterministic auto-rewrite</div>
+        <h2>Not just a lint report &mdash; the mechanical fixes are applied.</h2>
+        <p><code>rewrite_migration.py</code> applies the safe, mechanical transformations and prints a unified diff. It never weakens manual-review items: PG003, PG006, and PG007&ndash;PG015 stay in <code>remaining_findings</code>.</p>
+        <ul class="checklist">
+          <li><span class="tick">&#10003;</span><span>Inserts <code>CONCURRENTLY</code> into blocking <code>CREATE INDEX</code> and <code>DROP INDEX</code>.</span></li>
+          <li><span class="tick">&#10003;</span><span>Appends <code>NOT VALID</code> to CHECK and FOREIGN KEY constraints, including multiple comma-separated constraints.</span></li>
+          <li><span class="tick">&#10003;</span><span>Prepends <code>SET lock_timeout = '2s';</code> when <code>ALTER TABLE</code> is present.</span></li>
+          <li><span class="tick">&#10003;</span><span>Preview by default with <code>--format diff</code>; only writes with explicit <code>--write</code>. The MCP tool never writes files.</span></li>
+        </ul>
+      </div>
+      <div class="codebox"><span class="c">-- before: flagged PG001 (CRITICAL), PG002 (CRITICAL), PG005 (HIGH)</span>
+CREATE INDEX idx_orders_user_id ON orders (user_id);
+ALTER TABLE orders ADD CONSTRAINT fk_orders_user
+  FOREIGN KEY (user_id) REFERENCES users(id);
+
+<span class="c">-- after rewrite_migration.py --format diff (0 findings remain)</span>
+<span class="g">SET lock_timeout = '2s';</span>
+
+<span class="g">CREATE INDEX CONCURRENTLY idx_orders_user_id ON orders (user_id);</span>
+<span class="g">ALTER TABLE orders ADD CONSTRAINT fk_orders_user</span>
+<span class="g">  FOREIGN KEY (user_id) REFERENCES users(id) NOT VALID;</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="mcp-tools">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">Local MCP server (stdio)</div>
+      <h2>Six local analysis tools your assistant can call.</h2>
+      <p><a href="https://www.npmjs.com/package/pg-migration-skill-mcp" target="_blank" rel="noopener">pg-migration-skill-mcp</a> is a self-contained MCP v2 stdio server that bundles the analyzer, rewriter, runner, and migration finder. Every tool declares <code>inputSchema</code>, <code>outputSchema</code>, and matching <code>structuredContent</code>, speaks stdio only, accepts no database URL, writes no files, executes no SQL, and makes no network calls.</p>
+      <p>Each handler runs its bundled local Python helper as a subprocess with <code>-B -s</code> (no shell, no bytecode writes, no user site-packages). Because handlers start a subprocess, the tools intentionally set <code>readOnlyHint: false</code> &mdash; with <code>destructiveHint: false</code>, <code>idempotentHint: true</code>, and <code>openWorldHint: false</code> &mdash; so MCP clients do not auto-approve process execution based on a static annotation.</p>
+    </div>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>audit_migration_sql</code></td><td>Audit a local <code>.sql</code> migration file with all 15 rules and return structured findings.</td></tr>
+        <tr><td><code>lint_migration_sql</code></td><td>Audit raw SQL text, optionally treating it as wrapped in a transaction (<code>--assume-transaction</code>).</td></tr>
+        <tr><td><code>scan_migrations_directory</code></td><td>Recursively find and audit <code>.sql</code> files in a directory, skipping <code>.git</code>, <code>node_modules</code>, virtualenvs, <code>dist</code>, and <code>build</code>.</td></tr>
+        <tr><td><code>rewrite_migration_sql</code></td><td>Apply the mechanical zero-downtime fixes to SQL text or a local file and return the rewritten SQL, applied fixes, remaining findings, and unified diff. Never writes files.</td></tr>
+        <tr><td><code>list_migration_rules</code></td><td>List or explain the deterministic rules PG001&ndash;PG015 with severity, summary, and remediation.</td></tr>
+        <tr><td><code>find_migration_files</code></td><td>Discover generated SQL migrations in conventional Prisma (<code>prisma/migrations</code>) and Drizzle (<code>drizzle</code>, <code>src/db/migrations</code>, <code>db/migrations</code>) folders.</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="codebox" style="margin-top:22px"><span class="c">// add to your MCP client configuration</span>
+{
+  "mcpServers": {
+    "pg-migration-skill": {
+      "command": "npx",
+      "args": ["-y", "pg-migration-skill-mcp&#64;0.3.0"]
+    }
+  }
+}
+<span class="c">// pin the exact version you reviewed; set PG_MIGRATION_SKILL_PYTHON if python3/python is not on PATH</span></div>
+  </div>
+</section>
+
+<section id="benchmarks">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">Reproducible benchmarks</div>
+      <h2>40 SQL fixtures, one-second reproduction.</h2>
+      <p>The eval suite has 18 fixtures with CRITICAL hazards, 12 with HIGH-only rollout hazards, and 10 clean migrations. Run <code>python3 evals/run_evals.py</code> to reproduce. The baseline is a deterministic five-rule, line-by-line regex scanner, not an LLM benchmark.</p>
+    </div>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Metric</th><th>Regex baseline</th><th>pg-migration-skill</th></tr></thead>
+      <tbody>
+        <tr><td>Fixture verdicts correct (CRITICAL vs non-CRITICAL)</td><td>28/40</td><td><strong>40/40</strong></td></tr>
+        <tr><td>Expected rule detections recalled</td><td>15/34</td><td><strong>34/34</strong></td></tr>
+        <tr><td>Clean fixtures with zero findings</td><td>8/10</td><td><strong>10/10</strong></td></tr>
+        <tr><td>Unexpected extra findings</td><td>3</td><td><strong>0</strong></td></tr>
+        <tr><td>Startup context cost</td><td>n/a</td><td><strong>~77 tokens</strong> (frontmatter only)</td></tr>
+        <tr><td>External API keys required</td><td>None</td><td><strong>None (100% local)</strong></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="margin-top:18px;font-size:14px">Live database components are exercised in CI against a PostgreSQL 17 service container; the CI matrix covers skill-spec validation and evals, the MCP server build and smoke test, live PostgreSQL 17 integration for the opt-in helpers, and the composite GitHub Action.</p>
+  </div>
+</section>
+
+<section id="components">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">Components</div>
+      <h2>One rule engine, four ways to run it.</h2>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <span class="tag">Agent Skill</span>
+        <h3>Plain Markdown, Python, and Bash</h3>
+        <p><code>npx skills add joe-shenouda/pg-migration-skill</code> installs <code>skills/pg-migration-skill/SKILL.md</code> for Claude Code, Codex CLI, Cursor, GitHub Copilot, Gemini CLI, and Windsurf. Startup footprint is ~77 tokens; deep references load on demand.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Analyzer + rewriter</span>
+        <h3>CLI with five output formats</h3>
+        <p><code>--format json|text|sarif|github|markdown</code>, <code>--fail-on critical|high|warn|never</code>, <code>--assume-transaction</code>, <code>--ignore</code>, <code>--config</code>, <code>--list-rules</code>, and <code>-</code> for stdin. SARIF 2.1.0 feeds GitHub code scanning; Markdown is ready for a PR comment.</p>
+      </div>
+      <div class="card">
+        <span class="tag">GitHub Action</span>
+        <h3>Composite action + Marketplace</h3>
+        <p><code>uses: joe-shenouda/pg-migration-skill&#64;v0.3.3</code> with inputs <code>paths</code>, <code>fail-on</code>, <code>format</code>, <code>ignore</code>, and <code>assume-transaction</code>. Listed on the <a href="https://github.com/marketplace/actions/pg-migration-skill" target="_blank" rel="noopener">GitHub Marketplace</a> (code-quality, security).</p>
+      </div>
+      <div class="card">
+        <span class="tag">MCP server</span>
+        <h3>Six local analysis tools</h3>
+        <p>Published as <code>pg-migration-skill-mcp</code> on npm. Self-contained package with bundled Python helpers, typed structured output, stderr-only logging, and explicit subprocess disclosure in every tool description.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Safe runner (opt-in)</span>
+        <h3>Advisory lock + drift detection</h3>
+        <p><code>migrate.py</code> adds <code>pg_advisory_lock</code>, SHA-256 checksum drift detection, and <code>--tx auto|always|never</code> transaction policy. Non-local database URLs are refused unless <code>--allow-remote</code> is passed; passwords travel via <code>PGPASSWORD</code>, never argv.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Rollback check (opt-in)</span>
+        <h3>Localhost-only up/down/up</h3>
+        <p><code>verify_rollback.sh</code> creates a randomly named temporary local database, applies your up/down/up files against <code>localhost</code>, <code>127.0.0.1</code>, or <code>::1</code> only, and drops the database on exit. Never exposed through MCP or auto-run by the Skill.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="quick-start">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <div class="kicker">Quick start</div>
+        <h2>Catch a blocking migration in 30 seconds.</h2>
+        <ul class="checklist">
+          <li><span class="tick">&#10003;</span><span><strong>Agent Skill:</strong> <code>npx skills add joe-shenouda/pg-migration-skill</code>, then ask your agent to audit and rewrite a migration.</span></li>
+          <li><span class="tick">&#10003;</span><span><strong>MCP server:</strong> add <code>npx -y pg-migration-skill-mcp&#64;0.3.0</code> to your MCP client (Node 22.20+, Python 3.10+).</span></li>
+          <li><span class="tick">&#10003;</span><span><strong>Zero setup:</strong> clone and run the analyzer directly on the bundled fixtures. Exit code <code>1</code> means a CRITICAL finding was caught.</span></li>
+          <li><span class="tick">&#10003;</span><span><strong>CI:</strong> add the composite action to your workflow with <code>fail-on: high</code> and <code>format: github</code> for inline annotations.</span></li>
+        </ul>
+        <div class="hero-actions" style="margin-top:22px">
+          <a class="btn btn-primary" href="https://github.com/joe-shenouda/pg-migration-skill#quick-start-30-seconds" target="_blank" rel="noopener">Read the quick start</a>
+          <a class="btn btn-ghost" style="color:var(--navy);border-color:var(--line)" href="https://www.npmjs.com/package/pg-migration-skill-mcp" target="_blank" rel="noopener">npm package</a>
+        </div>
+      </div>
+      <div class="codebox"><span class="c"># A. install the Agent Skill</span>
+npx skills add joe-shenouda/pg-migration-skill
+
+<span class="c"># B. or run the MCP server (stdio)</span>
+npx -y pg-migration-skill-mcp&#64;0.3.0
+
+<span class="c"># C. or test the analyzer directly</span>
+git clone --depth 1 https://github.com/joe-shenouda/pg-migration-skill.git
+python3 pg-migration-skill/skills/pg-migration-skill/scripts/analyze_migration.py \
+  pg-migration-skill/evals/cases/01-blocking-index.sql --format text
+
+<span class="c"># rewrite a migration safely (preview only)</span>
+python3 skills/pg-migration-skill/scripts/rewrite_migration.py \
+  migrations/001.sql --format diff
+
+<span class="c"># D. run it in GitHub Actions</span>
+<span class="c"># - uses: joe-shenouda/pg-migration-skill&#64;v0.3.3</span>
+<span class="c">#   with: { paths: prisma/migrations, fail-on: high, format: github }</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="trust">
+  <div class="wrap">
+    <div class="callout">
+      <div class="kicker" style="color:var(--teal-2)">Local-first by design</div>
+      <h2>No cloud, no telemetry, no network calls.</h2>
+      <p>The analyzer parses SQL text and never connects to a database or executes SQL. The rewriter never writes files unless <code>--write</code> is passed, and never writes from MCP. CI enforces a zero-network pattern gate over <code>skills/</code> on every push and pull request.</p>
+      <p>Only two opt-in scripts touch a database, and only when you run them manually: <code>verify_rollback.sh</code> (localhost-only) and <code>migrate.py</code> (localhost by default; non-local requires <code>--allow-remote</code>). Neither is exposed through MCP. pg-migration-skill is listed on the <a href="https://m8ven.ai/mcp/joe-shenouda/pg-migration-skill" target="_blank" rel="noopener" style="color:#9ff0df">M8ven Trust Index</a>.</p>
+      <div class="hero-actions" style="margin-bottom:0">
+        <a class="btn btn-primary" href="https://github.com/joe-shenouda/pg-migration-skill/blob/main/SECURITY.md" target="_blank" rel="noopener">Security &amp; threat model</a>
+        <a class="btn btn-ghost" href="https://github.com/joe-shenouda/pg-migration-skill/blob/main/docs/verify-before-you-install.md" target="_blank" rel="noopener" style="color:#fff;border-color:rgba(255,255,255,.3)">Verify before you install</a>
+        <a class="btn btn-ghost" href="https://github.com/joe-shenouda/pg-migration-skill" target="_blank" rel="noopener" style="color:#fff;border-color:rgba(255,255,255,.3)">GitHub repository</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>&copy; 2026 Joseph Shenouda &middot; <a href="https://www.shenouda.nl/">www.shenouda.nl</a> &middot; <a href="https://github.com/joe-shenouda/pg-migration-skill" target="_blank" rel="noopener">pg-migration-skill on GitHub</a></div>
+    <div><a href="https://www.npmjs.com/package/pg-migration-skill-mcp" target="_blank" rel="noopener">npm</a> &middot; <a href="https://github.com/marketplace/actions/pg-migration-skill" target="_blank" rel="noopener">Marketplace</a> &middot; <a href="https://m8ven.ai/mcp/joe-shenouda/pg-migration-skill" target="_blank" rel="noopener">M8ven</a> &middot; MIT License</div>
+  </div>
+</footer>
+</body>
+</html>

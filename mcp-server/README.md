@@ -1,6 +1,6 @@
 # pg-migration-skill-mcp
 
-Read-only MCP v2 stdio server for [pg-migration-skill](https://github.com/joe-shenouda/pg-migration-skill). It bundles the deterministic PostgreSQL migration analyzer, rewriter, and migration finder, and exposes six read-only tools over stdio.
+Local static-analysis MCP v2 stdio server for [pg-migration-skill](https://github.com/joe-shenouda/pg-migration-skill). It bundles the deterministic PostgreSQL migration analyzer, rewriter, and migration finder, and exposes six analysis tools over stdio. Effects are read-only (no file, database, or network writes); each handler executes a bundled local Python helper as a subprocess with `-B -s`, and annotations set `readOnlyHint: false` so clients may ask for confirmation.
 
 ## Requirements
 
@@ -20,7 +20,7 @@ Read-only MCP v2 stdio server for [pg-migration-skill](https://github.com/joe-sh
 }
 ```
 
-Pin the exact version you reviewed. The self-contained package bundles `analyze_migration.py`, `rewrite_migration.py`, `migrate.py`, and `find_migrations.py` in `dist/`, so it does not need a repository clone. The server is read-only, speaks stdio only, makes no network calls, accepts no database URL, and logs to stderr so stdout stays reserved for JSON-RPC.
+Pin the exact version you reviewed. The self-contained package bundles `analyze_migration.py`, `rewrite_migration.py`, `migrate.py`, and `find_migrations.py` in `dist/`, so it does not need a repository clone. The server writes no files, speaks stdio only, makes no network calls, accepts no database URL, executes no SQL, and logs to stderr so stdout stays reserved for JSON-RPC. Each tool runs its bundled Python helper as a subprocess with `-B -s` (no bytecode writes, no user site-packages, no shell).
 
 ## Tools
 
@@ -52,7 +52,7 @@ Example finding shape:
 }
 ```
 
-All tools declare `inputSchema`, `outputSchema`, and `structuredContent`, and carry `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: false`.
+All tools declare `inputSchema`, `outputSchema`, and `structuredContent`, and carry `readOnlyHint: false`, `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: false`. `readOnlyHint` is intentionally false because each handler executes a local subprocess, even though the tools write no files and never execute SQL.
 
 ## Run From Source
 

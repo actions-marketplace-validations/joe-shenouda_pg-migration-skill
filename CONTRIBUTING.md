@@ -48,11 +48,11 @@ On Windows, use `python` if `python3` is not on PATH.
 
 ## MCP Server Changes
 
-- Keep the tool read-only and stdio-only.
+- Keep the tool's effects read-only (no file, database, or network writes) and stdio-only. Handlers may execute bundled local Python helpers as subprocesses with `-B -s` (no bytecode writes, no user site-packages, no shell).
 - Every tool must declare an explicit `inputSchema`, an `outputSchema`, and return matching `structuredContent`.
-- Keep `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: false` accurate; update annotations only if behavior genuinely changes.
+- Keep annotations accurate: `readOnlyHint: false` while handlers execute a local subprocess (so clients do not auto-approve process execution), with `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: false`. Update annotations only if behavior genuinely changes, and keep tool descriptions disclosing subprocess execution and the no-write/no-network/no-SQL boundary.
 - Run `npm test` after `npm run build`; the smoke test launches the compiled server and calls all six tools over stdio.
-- Add explicit `inputSchema`, `outputSchema`, and `structuredContent` for every new MCP tool; keep annotations read-only and never add database or network access to the MCP server.
+- Never add database or network access to the MCP server; keep tool descriptions and annotations aligned with what the handler actually does.
 - `npm run build` must bundle all Python helper scripts into `dist/` via `scripts/copy-scripts.mjs`; the published npm package must work without a repository clone.
 - Run `npm pack --dry-run` before a release and confirm `dist/index.js`, all bundled Python scripts, `README.md`, and `LICENSE` are included.
 - Do not commit `node_modules/` or `dist/`.

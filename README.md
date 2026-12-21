@@ -7,6 +7,8 @@
 An open **Agent Skill** (`SKILL.md`) + **MCP Server** (6 tools) + deterministic SQL analyzer + safe rewriter + local migration runner for PostgreSQL 14-18. Zero cloud API keys, zero telemetry, 100% local.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![M8ven Verified](https://m8ven.ai/badge/mcp/joe-shenouda/pg-migration-skill?variant=verified)](https://m8ven.ai/mcp/joe-shenouda/pg-migration-skill?s=readme)
+[![Privacy policy](https://img.shields.io/badge/privacy-policy-0d8f7d.svg)](PRIVACY.md)
 [![Agent Skills Spec](https://img.shields.io/badge/Agent%20Skills-Open%20Standard-brightgreen)](https://agentskills.io)
 [![MCP Spec](https://img.shields.io/badge/MCP-2026--07--28-purple)](https://modelcontextprotocol.io)
 [![npm](https://img.shields.io/npm/v/pg-migration-skill-mcp.svg)](https://www.npmjs.com/package/pg-migration-skill-mcp)
@@ -19,6 +21,9 @@ An open **Agent Skill** (`SKILL.md`) + **MCP Server** (6 tools) + deterministic 
 </div>
 
 ---
+
+
+Project page: [www.shenouda.nl/pg-migration-skill](https://www.shenouda.nl/pg-migration-skill/).
 
 ## Quick Start (30 Seconds)
 
@@ -262,7 +267,7 @@ python3 skills/pg-migration-skill/scripts/migrate.py up --dir migrations --datab
 
 ---
 
-## MCP Server Tools (6 Read-Only Tools)
+## MCP Server Tools (6 Local Analysis Tools)
 
 | Tool | What it does |
 | --- | --- |
@@ -273,7 +278,7 @@ python3 skills/pg-migration-skill/scripts/migrate.py up --dir migrations --datab
 | `list_migration_rules` | List or explain any rule (PG001-PG015) |
 | `find_migration_files` | Discover Prisma and Drizzle SQL migration files under a project root |
 
-Every tool declares explicit `inputSchema`, `outputSchema`, and `structuredContent`, speaks stdio only, makes no network calls, accepts no database URL, and logs only to stderr.
+Every tool declares explicit `inputSchema`, `outputSchema`, and `structuredContent`, speaks stdio only, makes no network calls, accepts no database URL, writes no files, and logs only to stderr. Each handler runs its bundled local Python helper as a subprocess with `-B -s` (no bytecode writes, no user site-packages, no shell). Because the handlers start a subprocess, their MCP annotations deliberately set `readOnlyHint: false` (with `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`) so clients do not auto-approve execution based on a static annotation.
 
 ---
 
@@ -281,7 +286,7 @@ Every tool declares explicit `inputSchema`, `outputSchema`, and `structuredConte
 
 | Layer | Components | Database access |
 | --- | --- | --- |
-| **Strictly read-only** | `analyze_migration.py`, `rewrite_migration.py`, `find_migrations.py`, all 6 MCP tools, and the composite GitHub Action | Never connects to a database; accepts no database URL; no SQL execution |
+| **Read-only effects (no database access)** | `analyze_migration.py`, `rewrite_migration.py`, `find_migrations.py`, all 6 MCP tools, and the composite GitHub Action | Never writes files or connects to a database; accepts no database URL; no SQL execution. The six MCP tools execute bundled local Python helpers in a subprocess with bytecode disabled, so their annotations set `readOnlyHint: false`. |
 | **Opt-in local database execution** | `verify_rollback.sh` (localhost-only, no remote override) and `migrate.py` (localhost by default; non-local requires explicit `--allow-remote`) | Runs only when you manually invoke it with `psql`; never exposed through MCP or auto-run by the Agent Skill |
 
 Both database helpers are integration-tested against a live **PostgreSQL 17** service in CI (see the `postgres-integration` job), but they remain opt-in tools: review migration files and use `--dry-run` before applying anything outside local development.
@@ -297,7 +302,7 @@ Both database helpers are integration-tested against a live **PostgreSQL 17** se
 | [Squawk](https://github.com/sbdchd/squawk) | CI/IDE linting, formatting, and language server with full `libpg_query` AST | No built-in agent workflow | Yes | No built-in MCP server documented | Single Rust binary |
 | [strong_migrations](https://github.com/ankane/strong_migrations) | Rails ActiveRecord migrations | Ruby migration guidance | Yes | No | Ruby/Rails gem |
 | Raw AI coding agent | Fast migration drafting | No deterministic audit | No | No | Whatever the agent uses |
-| **pg-migration-skill** | Agent-time audit, rewrite, and optional safe execution | **Yes (`SKILL.md` + references + deterministic rewriter)** | **15 context-aware rules** | **6 read-only tools** | **Python stdlib; `psql` only for opt-in runner** |
+| **pg-migration-skill** | Agent-time audit, rewrite, and optional safe execution | **Yes (`SKILL.md` + references + deterministic rewriter)** | **15 context-aware rules** | **6 local analysis tools** | **Python stdlib; `psql` only for opt-in runner** |
 
 For a detailed matrix covering additional agent/MCP and PostgreSQL migration projects, see [`docs/comparison.md`](docs/comparison.md). Those projects are independent and unrelated to this repository and are not endorsed or verified here.
 
@@ -329,9 +334,9 @@ The Agent Skill uses only the standard `name` and `description` frontmatter and 
 ## Security & Trust Model
 
 - **100% local execution:** zero telemetry, zero network calls from skill files, and zero mandatory API keys. CI enforces a zero-network pattern gate over `skills/` on every push and pull request.
-- **Read-only analyzer, rewriter, and MCP server:** the analyzer parses SQL text and never connects to a database or executes SQL. The rewriter never writes files unless `--write` is passed and never writes from MCP. The MCP server speaks stdio only, spawns bundled Python scripts with argument arrays (no shell), returns typed structured results, and accepts no database URL.
+- **Read-only effects, disclosed subprocess execution:** the analyzer parses SQL text and never connects to a database or executes SQL. The rewriter never writes files unless `--write` is passed and never writes from MCP. The MCP server speaks stdio only, runs bundled Python helpers as subprocesses with `-B -s` and argument arrays (no shell, no bytecode writes, no user site-packages), returns typed structured results, accepts no database URL, writes no files, and makes no network calls. Tool annotations set `readOnlyHint: false` because handlers start a subprocess and should not be auto-approved; `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: false` remain set.
 - **Suppression requires a reason:** inline `ignore-next-line` directives without `reason: ...` do nothing, and CLI/config ignores are explicit and auditable.
-- **Opt-in database execution separated from read-only tools:** `analyze_migration.py`, `rewrite_migration.py`, `find_migrations.py`, all six MCP tools, and the composite GitHub Action never connect to a database. Only `verify_rollback.sh` (strictly localhost-only, no remote override) and `migrate.py` (localhost by default; non-local requires explicit `--allow-remote`) execute SQL through `psql`, and only when manually invoked. Both are live-tested against PostgreSQL 17 in CI. Review migration files before running them; SQL can have side effects beyond the target schema.
+- **Opt-in database execution separated from analysis tools:** `analyze_migration.py`, `rewrite_migration.py`, `find_migrations.py`, all six MCP tools, and the composite GitHub Action never connect to a database. Only `verify_rollback.sh` (strictly localhost-only, no remote override) and `migrate.py` (localhost by default; non-local requires explicit `--allow-remote`) execute SQL through `psql`, and only when manually invoked. Both are live-tested against PostgreSQL 17 in CI. Review migration files before running them; SQL can have side effects beyond the target schema.
 - **Canonical-source and lookalike guidance:** [`docs/verify-before-you-install.md`](docs/verify-before-you-install.md) lists what to inspect in this repo or any fork before connecting it locally. See also [`SECURITY.md`](SECURITY.md) for the full policy and threat model.
 - **CI-audited:** every push and pull request validates the skill, scans `skills/` for network patterns, runs all 40 fixtures and 27 unit tests, builds and tests the MCP server, self-tests the composite GitHub Action on clean and expected-failure fixtures, and runs live PostgreSQL 17 integration for `migrate.py` (status/up/verify, CONCURRENTLY transaction policy, drift refusal) and `verify_rollback.sh`.
 
@@ -398,7 +403,7 @@ pg-migration-skill/
 - [x] Deterministic auto-rewriter with diff, JSON, text, and MCP interfaces
 - [x] Safe runner with advisory lock, SHA-256 drift detection, and transaction policy
 - [x] 40-fixture eval suite with a reproducible baseline comparison
-- [x] MCP v2 stdio server with 6 read-only tools, `outputSchema`, and `structuredContent`
+- [x] MCP v2 stdio server with 6 local analysis tools (read-only effects; subprocess execution disclosed), `outputSchema`, and `structuredContent`
 - [x] Composite GitHub Action, SARIF 2.1.0, GitHub annotations, and Markdown reports
 - [x] Prisma and Drizzle migration discovery (community PR #4)
 - [ ] MySQL / Vitess online DDL support (good first issue)
@@ -406,6 +411,12 @@ pg-migration-skill/
 - [ ] Optional EXPLAIN plan and index-size analysis via MCP (good first issue)
 
 Want to add a migration rule or fixture? Check [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [good first issues](https://github.com/joe-shenouda/pg-migration-skill/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22good%20first%20issue%22).
+
+## Related tools by the same author
+
+- [defenderskills](https://github.com/joe-shenouda/defenderskills) — blue-team and DFIR Agent Skill suite with a read-only offline forensic CLI and 6-tool stdio MCP server.
+- [diffscope](https://github.com/joe-shenouda/diffscope) — semantic, risk-first local PR and Git diff reviewer that flags DS001-DS010 risks and emits SARIF.
+- [agent-airlock](https://github.com/joe-shenouda/agent-airlock) — local-first firewall, secret-exfiltration guard, stdio MCP proxy and hidden-git shadow time-machine for AI coding agents.
 
 ## License
 
