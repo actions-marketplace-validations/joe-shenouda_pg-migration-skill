@@ -408,6 +408,12 @@ pg-migration-skill/
 
 Want to add a migration rule or fixture? Check [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [good first issues](https://github.com/joe-shenouda/pg-migration-skill/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22good%20first%20issue%22).
 
+## Related tools by the same author
+
+- [defenderskills](https://github.com/joe-shenouda/defenderskills) — blue-team and DFIR Agent Skill suite with a read-only offline forensic CLI and 6-tool stdio MCP server.
+- [diffscope](https://github.com/joe-shenouda/diffscope) — semantic, risk-first local PR and Git diff reviewer that flags DS001-DS010 risks and emits SARIF.
+- [agent-airlock](https://github.com/joe-shenouda/agent-airlock) — local-first firewall, secret-exfiltration guard, stdio MCP proxy and hidden-git shadow time-machine for AI coding agents.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
