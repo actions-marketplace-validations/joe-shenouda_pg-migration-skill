@@ -8,6 +8,7 @@ An open **Agent Skill** (`SKILL.md`) + **MCP Server** (6 tools) + deterministic 
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![M8ven Verified](https://m8ven.ai/badge/mcp/joe-shenouda/pg-migration-skill?variant=verified)](https://m8ven.ai/mcp/joe-shenouda/pg-migration-skill?s=readme)
+[![Pg Migration Skill MCP server](https://mcprush.com/badge/pg-migration-skill-mcp/compact.svg)](https://mcprush.com/to/pg-migration-skill-mcp?ref=badge)
 [![Privacy policy](https://img.shields.io/badge/privacy-policy-0d8f7d.svg)](PRIVACY.md)
 [![Agent Skills Spec](https://img.shields.io/badge/Agent%20Skills-Open%20Standard-brightgreen)](https://agentskills.io)
 [![MCP Spec](https://img.shields.io/badge/MCP-2026--07--28-purple)](https://modelcontextprotocol.io)
