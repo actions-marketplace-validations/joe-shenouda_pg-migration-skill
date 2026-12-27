@@ -12,9 +12,9 @@ An open **Agent Skill** (`SKILL.md`) + **MCP Server** (6 tools) + deterministic 
 [![Privacy policy](https://img.shields.io/badge/privacy-policy-0d8f7d.svg)](PRIVACY.md)
 [![Agent Skills Spec](https://img.shields.io/badge/Agent%20Skills-Open%20Standard-brightgreen)](https://agentskills.io)
 [![MCP Spec](https://img.shields.io/badge/MCP-2026--07--28-purple)](https://modelcontextprotocol.io)
-[![npm](https://img.shields.io/npm/v/pg-migration-skill-mcp.svg)](https://www.npmjs.com/package/pg-migration-skill-mcp)
+[![npm](https://badgen.net/npm/v/pg-migration-skill-mcp?color=007ec6)](https://www.npmjs.com/package/pg-migration-skill-mcp)
 [![CI](https://github.com/joe-shenouda/pg-migration-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/joe-shenouda/pg-migration-skill/actions)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/joe-shenouda/pg-migration-skill/badge)](https://securityscorecards.dev/viewer/?uri=github.com/joe-shenouda/pg-migration-skill)
+[![OpenSSF Scorecard](https://raw.githubusercontent.com/joe-shenouda/joe-shenouda/main/assets/badges/scorecard-pg-migration-skill.svg)](https://securityscorecards.dev/viewer/?uri=github.com/joe-shenouda/pg-migration-skill)
 [![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-pg--migration--skill-blue.svg)](https://github.com/marketplace/actions/pg-migration-skill)
 
 ![pg-migration-skill catching a blocking lock and rewriting it safely](docs/assets/demo.gif)

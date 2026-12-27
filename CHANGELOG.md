@@ -4,8 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in `--dialect mysql` (MySQL / Vitess Online DDL) analysis mode in `analyze_migration.py` (`MY001`–`MY006`) with deterministic eval fixtures under `evals/cases-mysql/` and optional `dialect` parameter on MCP audit/lint/rules tools (`#1`).
+- Opt-in local read-only catalog inspection (`inspect_table_catalog` + `mcp-server/src/catalog.ts`) gated strictly on `PG_SAFE_MIGRATE_READONLY_URL` (`localhost`/`127.0.0.1`/`::1` only, catalog-view allowlist, disabled when unset) (`#3`).
+
 ### Changed
 
+- Synced `mcp-server/package.json`, `mcp-server/src/index.ts`, and `analyze_migration.py` versions to `0.3.3`.
 - Added the project homepage source at `docs/shenouda-page/index.html`, published at https://www.shenouda.nl/pg-migration-skill/, and pointed the npm package `homepage` field and MCP Registry `server.json` `websiteUrl` there.
 
 ### Security
