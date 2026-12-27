@@ -7,8 +7,14 @@ import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 
+import {
+  buildCatalogInspectionQuery,
+  isAllowedCatalogQuery,
+  validateLocalReadOnlyUrl,
+} from "./catalog.js";
+
 const SERVER_NAME = "pg-migration-skill";
-const SERVER_VERSION = "0.3.0";
+const SERVER_VERSION = "0.3.3";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 const SCRIPT_NAMES = [
@@ -256,19 +262,22 @@ function createServer(): McpServer {
   server.registerTool(
     "audit_migration_sql",
     {
-      title: "Audit PostgreSQL Migration File",
+      title: "Audit Migration File",
       description:
-        "Executes the bundled local Python helper analyze_migration.py as a subprocess to statically inspect a local PostgreSQL .sql migration file for blocking locks, table rewrites, transaction-invalid concurrent indexes, breaking column changes, destructive statements, and missing lock_timeout guards. No file writes, no SQL execution, no database connection, no network access.",
+        "Executes the bundled local Python helper analyze_migration.py as a subprocess to statically inspect a local PostgreSQL or MySQL/Vitess .sql migration file for blocking locks, table rewrites, transaction-invalid concurrent indexes, breaking column changes, destructive statements, and missing lock_timeout guards. No file writes, no SQL execution, no database connection, no network access.",
       inputSchema: z.object({
         filePath: z.string().min(1).describe("Path to the local .sql migration file (absolute path recommended)"),
+        dialect: z.enum(["postgres", "mysql"]).optional().describe("SQL dialect: postgres (default) or mysql"),
       }),
       outputSchema: AuditOutputSchema,
       annotations: LOCAL_TOOL_ANNOTATIONS,
     },
-    async ({ filePath }) => {
+    async ({ filePath, dialect }) => {
       try {
         const resolvedFile = path.resolve(filePath);
-        const result = await runPython("analyze_migration.py", [resolvedFile, "--format", "json"]);
+        const args = [resolvedFile, "--format", "json"];
+        if (dialect) args.push("--dialect", dialect);
+        const result = await runPython("analyze_migration.py", args);
         if (result.code === 2) {
           throw new Error(result.stderr.trim() || "Analyzer input error");
         }
@@ -288,23 +297,25 @@ function createServer(): McpServer {
   server.registerTool(
     "lint_migration_sql",
     {
-      title: "Lint Raw PostgreSQL Migration SQL",
+      title: "Lint Raw Migration SQL",
       description:
-        "Executes the bundled local Python helper analyze_migration.py as a subprocess on raw SQL text using the same 15 deterministic lock-hazard rules. Optionally assumes the migration runner wraps the script in a transaction so CONCURRENTLY statements are flagged as PG006. No file writes, no SQL execution, no database connection, no network access.",
+        "Executes the bundled local Python helper analyze_migration.py as a subprocess on raw SQL text using deterministic lock-hazard rules (PostgreSQL or MySQL/Vitess). Optionally assumes the migration runner wraps the script in a transaction so CONCURRENTLY statements are flagged as PG006. No file writes, no SQL execution, no database connection, no network access.",
       inputSchema: z.object({
-        sql: z.string().min(1).describe("PostgreSQL migration SQL text to analyze"),
+        sql: z.string().min(1).describe("Migration SQL text to analyze"),
         assumeTransaction: z
           .boolean()
           .optional()
           .describe("Treat the script as wrapped in a transaction (flags CONCURRENTLY as PG006)"),
+        dialect: z.enum(["postgres", "mysql"]).optional().describe("SQL dialect: postgres (default) or mysql"),
       }),
       outputSchema: AuditOutputSchema,
       annotations: LOCAL_TOOL_ANNOTATIONS,
     },
-    async ({ sql, assumeTransaction }) => {
+    async ({ sql, assumeTransaction, dialect }) => {
       try {
         const args = ["-", "--format", "json"];
         if (assumeTransaction) args.push("--assume-transaction");
+        if (dialect) args.push("--dialect", dialect);
         const result = await runPython("analyze_migration.py", args, sql);
         if (result.code === 2) {
           throw new Error(result.stderr.trim() || "Analyzer input error");
@@ -425,16 +436,19 @@ function createServer(): McpServer {
     {
       title: "List Migration Rules",
       description:
-        "Executes the bundled local Python helper analyze_migration.py --list-rules as a subprocess to list all deterministic PostgreSQL migration rules (PG001-PG015) with severity, summary, and remediation. Optionally filter to a single rule ID. No file writes, no SQL execution, no database connection, no network access.",
+        "Executes the bundled local Python helper analyze_migration.py --list-rules as a subprocess to list deterministic PostgreSQL (PG001-PG015) or MySQL/Vitess (MY001-MY006) migration rules with severity, summary, and remediation. Optionally filter to a single rule ID. No file writes, no SQL execution, no database connection, no network access.",
       inputSchema: z.object({
-        ruleId: z.string().optional().describe("Optional rule ID to explain, for example PG006"),
+        ruleId: z.string().optional().describe("Optional rule ID to explain, for example PG006 or MY001"),
+        dialect: z.enum(["postgres", "mysql"]).optional().describe("SQL dialect: postgres (default) or mysql"),
       }),
       outputSchema: RulesOutputSchema,
       annotations: LOCAL_TOOL_ANNOTATIONS,
     },
-    async ({ ruleId }) => {
+    async ({ ruleId, dialect }) => {
       try {
-        const result = await runPython("analyze_migration.py", ["--list-rules", "--format", "json"]);
+        const args = ["--list-rules", "--format", "json"];
+        if (dialect) args.push("--dialect", dialect);
+        const result = await runPython("analyze_migration.py", args);
         const parsed = parseJson<RulesPayload>(result, "Rule list");
         let rules = parsed.rules;
         if (ruleId) {
@@ -490,6 +504,72 @@ function createServer(): McpServer {
       }
     }
   );
+
+  const readOnlyUrlEnv = process.env.PG_SAFE_MIGRATE_READONLY_URL?.trim();
+  if (readOnlyUrlEnv) {
+    const CatalogOutputSchema = z.object({
+      schema: z.string(),
+      table: z.string(),
+      estimated_rows: z.number().int(),
+      total_bytes: z.number().int(),
+      index_count: z.number().int(),
+    });
+    server.registerTool(
+      "inspect_table_catalog",
+      {
+        title: "Inspect Local Read-Only PostgreSQL Table Catalog",
+        description:
+          "Opt-in local read-only catalog inspection via psql subprocess using PG_SAFE_MIGRATE_READONLY_URL (strictly localhost/127.0.0.1/::1 only, enforces default_transaction_read_only = on, catalog SELECT allowlist only). No file writes, no remote connections.",
+        inputSchema: z.object({
+          schema: z.string().default("public").describe("PostgreSQL schema name"),
+          table: z.string().min(1).describe("PostgreSQL table name"),
+        }),
+        outputSchema: CatalogOutputSchema,
+        annotations: LOCAL_TOOL_ANNOTATIONS,
+      },
+      async ({ schema, table }) => {
+        try {
+          const parsedUrl = validateLocalReadOnlyUrl(readOnlyUrlEnv);
+          const query = buildCatalogInspectionQuery(schema, table);
+          if (!isAllowedCatalogQuery(query)) {
+            throw new Error("Query blocked by catalog allowlist");
+          }
+          const env: NodeJS.ProcessEnv = { ...process.env, PGOPTIONS: "-c default_transaction_read_only=on" };
+          if (parsedUrl.password) {
+            env.PGPASSWORD = decodeURIComponent(parsedUrl.password);
+          }
+          const connUrl = new URL(parsedUrl.toString());
+          connUrl.password = "";
+          const out = await new Promise<RunResult>((resolve, reject) => {
+            const child = spawn(
+              "psql",
+              ["-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", connUrl.toString(), "-c", query],
+              { stdio: ["ignore", "pipe", "pipe"], windowsHide: true, env }
+            );
+            let stdout = "";
+            let stderr = "";
+            child.stdout.setEncoding("utf8");
+            child.stderr.setEncoding("utf8");
+            child.stdout.on("data", (c: string) => { stdout += c; });
+            child.stderr.on("data", (c: string) => { stderr += c; });
+            child.on("error", reject);
+            child.on("close", (code) => resolve({ code, stdout, stderr }));
+          });
+          if (out.code !== 0 || !out.stdout.trim()) {
+            throw new Error(out.stderr.trim() || "Table not found or psql query failed");
+          }
+          const structuredContent = CatalogOutputSchema.parse(JSON.parse(out.stdout.trim()));
+          return {
+            content: [{ type: "text" as const, text: JSON.stringify(structuredContent, null, 2) }],
+            structuredContent,
+          };
+        } catch (error: unknown) {
+          const message = error instanceof Error ? error.message : String(error);
+          return { isError: true as const, content: [{ type: "text" as const, text: "Catalog error: " + message }] };
+        }
+      }
+    );
+  }
 
   return server;
 }

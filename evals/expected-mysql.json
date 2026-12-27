@@ -1,0 +1,8 @@
+{
+  "01-mysql-blocking-alter.sql": { "critical": true, "rules": ["MY001"] },
+  "02-mysql-blocking-index.sql": { "critical": true, "rules": ["MY002"] },
+  "03-mysql-table-rebuild.sql": { "critical": true, "rules": ["MY003"] },
+  "04-mysql-destructive-drop.sql": { "critical": true, "rules": ["MY004"] },
+  "05-mysql-breaking-and-unbounded.sql": { "critical": false, "rules": ["MY005", "MY006"] },
+  "06-mysql-safe-online-ddl.sql": { "critical": false, "rules": [] }
+}

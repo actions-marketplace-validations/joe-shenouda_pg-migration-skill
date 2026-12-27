@@ -16,7 +16,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Iterable
 
-VERSION = "0.3.0"
+VERSION = "0.3.3"
 PROJECT_URL = "https://github.com/joe-shenouda/pg-migration-skill"
 SEVERITY_ORDER = {"CRITICAL": 0, "HIGH": 1, "WARN": 2}
 FAIL_ON_ORDER = {"critical": 0, "high": 1, "warn": 2}
@@ -132,7 +132,52 @@ RULE_CATALOG: list[dict[str, str]] = [
         "remediation": "Use plain VACUUM or an online rewrite tool such as pg_repack, or schedule VACUUM FULL/CLUSTER in a maintenance window with a short lock_timeout.",
     },
 ]
-RULE_BY_ID = {rule["rule_id"]: rule for rule in RULE_CATALOG}
+MYSQL_RULE_CATALOG: list[dict[str, str]] = [
+    {
+        "rule_id": "MY001",
+        "title": "Blocking MySQL ALTER TABLE without online DDL clause",
+        "severity": "CRITICAL",
+        "summary": "ALTER TABLE without ALGORITHM=INPLACE, LOCK=NONE (or ALGORITHM=INSTANT), or using ALGORITHM=COPY / LOCK=EXCLUSIVE, blocks concurrent writes in MySQL/InnoDB.",
+        "remediation": "Specify ALGORITHM=INSTANT or ALGORITHM=INPLACE, LOCK=NONE, or run the change via gh-ost, pt-online-schema-change, or Vitess Online DDL.",
+    },
+    {
+        "rule_id": "MY002",
+        "title": "Blocking MySQL CREATE/DROP INDEX without LOCK=NONE",
+        "severity": "CRITICAL",
+        "summary": "CREATE INDEX or DROP INDEX without ALGORITHM=INPLACE, LOCK=NONE can block DML on large InnoDB tables.",
+        "remediation": "Add ALGORITHM=INPLACE, LOCK=NONE to CREATE/DROP INDEX or execute through Vitess Online DDL / gh-ost.",
+    },
+    {
+        "rule_id": "MY003",
+        "title": "Table-rebuilding MySQL column or table conversion",
+        "severity": "CRITICAL",
+        "summary": "MODIFY COLUMN, CHANGE COLUMN, CONVERT TO CHARACTER SET, or ENGINE= changes typically require a full InnoDB table copy.",
+        "remediation": "Use expand-and-contract or an online schema migration tool (Vitess Online DDL, gh-ost, or pt-online-schema-change) instead of direct blocking ALTER TABLE.",
+    },
+    {
+        "rule_id": "MY004",
+        "title": "Destructive DROP TABLE or TRUNCATE TABLE",
+        "severity": "CRITICAL",
+        "summary": "DROP TABLE and TRUNCATE TABLE permanently remove table data and acquire exclusive metadata locks.",
+        "remediation": "Verify backups and app deprecation before dropping or truncating tables; prefer phased deprecation.",
+    },
+    {
+        "rule_id": "MY005",
+        "title": "Breaking column or table drop/rename",
+        "severity": "HIGH",
+        "summary": "Dropping or renaming a column or table breaks running application instances during rolling deploys.",
+        "remediation": "Deploy application code that stops referencing the column/table first, then drop it in a follow-up migration (expand-and-contract).",
+    },
+    {
+        "rule_id": "MY006",
+        "title": "Unbounded UPDATE or DELETE without WHERE",
+        "severity": "HIGH",
+        "summary": "UPDATE or DELETE without a selective WHERE clause locks and modifies every row in the table.",
+        "remediation": "Add a selective WHERE clause and backfill/prune in bounded batches.",
+    },
+]
+
+RULE_BY_ID = {rule["rule_id"]: rule for rule in (*RULE_CATALOG, *MYSQL_RULE_CATALOG)}
 
 # ----------------------------- SQL tokenizer -----------------------------
 
@@ -517,13 +562,89 @@ def _collect_inline_suppressions(sql: str) -> dict[int, set[str]]:
 # ----------------------------- Analysis core -----------------------------
 
 
+def _analyze_mysql_sql(
+    sql: str,
+    ignore_rules: Iterable[str] | None = None,
+    apply_inline_suppressions: bool = True,
+) -> list[Finding]:
+    """Return MySQL / Vitess Online DDL lock-hazard findings (MY001-MY006)."""
+    cleaned = clean_sql(sql)
+    findings: list[Finding] = []
+    inline_suppressed = _collect_inline_suppressions(sql) if apply_inline_suppressions else {}
+    ignored = {r.upper() for r in (ignore_rules or [])}
+
+    for start, end in split_statements(cleaned):
+        raw_clean = cleaned[start:end]
+        if not raw_clean.strip():
+            continue
+        leading = len(raw_clean) - len(raw_clean.lstrip())
+        pos = start + leading
+        stmt_clean = raw_clean.strip()
+        stmt_end = pos + len(stmt_clean)
+        line = sql.count("\n", 0, pos) + 1
+        statement = _display(sql, pos, stmt_end)
+        kw = _normalize(_mask_literals(stmt_clean))
+
+        if re.match(r"^(?:DROP\s+TABLE|TRUNCATE\s+TABLE?)\b", kw, re.I):
+            findings.append(_finding("MY004", "CRITICAL", "EXCLUSIVE METADATA LOCK (destructive DDL)", line, statement, RULE_BY_ID["MY004"]["remediation"]))
+            continue
+
+        if re.match(r"^RENAME\s+TABLE\b", kw, re.I):
+            findings.append(_finding("MY005", "HIGH", "EXCLUSIVE METADATA LOCK (breaking table rename)", line, statement, RULE_BY_ID["MY005"]["remediation"]))
+            continue
+
+        if re.match(r"^(?:UPDATE|DELETE)\b", kw, re.I):
+            has_where = bool(re.search(r"\bWHERE\b", kw, re.I))
+            trivial = bool(re.search(r"\bWHERE\s+(?:TRUE|1\s*=\s*1)\s*$", kw, re.I))
+            if not has_where or trivial:
+                findings.append(_finding("MY006", "HIGH", "TABLE/GAP LOCKS (unbounded write without WHERE)", line, statement, RULE_BY_ID["MY006"]["remediation"]))
+            continue
+
+        if re.match(r"^(?:CREATE\s+(?:UNIQUE\s+|FULLTEXT\s+|SPATIAL\s+)?INDEX|DROP\s+INDEX)\b", kw, re.I):
+            has_inplace = bool(re.search(r"\bALGORITHM\s*=\s*INPLACE\b", kw, re.I))
+            has_lock_none = bool(re.search(r"\bLOCK\s*=\s*NONE\b", kw, re.I))
+            if not (has_inplace and has_lock_none):
+                findings.append(_finding("MY002", "CRITICAL", "SHARED/EXCLUSIVE TABLE LOCK (index DDL without ALGORITHM=INPLACE, LOCK=NONE)", line, statement, RULE_BY_ID["MY002"]["remediation"]))
+            continue
+
+        if re.match(r"^ALTER\s+TABLE\b", kw, re.I):
+            is_rebuild = bool(
+                re.search(r"\b(?:MODIFY|CHANGE)\s+(?:COLUMN\s+)?\w+|\bCONVERT\s+TO\s+CHARACTER\s+SET\b|\bENGINE\s*=", kw, re.I)
+            )
+            is_breaking = bool(re.search(r"\b(?:DROP\s+(?:COLUMN\s+)?(?!INDEX\b|KEY\b|FOREIGN\s+KEY\b|PRIMARY\s+KEY\b|CONSTRAINT\b)\w+|RENAME\s+(?:COLUMN|TO|AS)\b)", kw, re.I))
+            has_instant = bool(re.search(r"\bALGORITHM\s*=\s*INSTANT\b", kw, re.I))
+            has_inplace_none = bool(re.search(r"\bALGORITHM\s*=\s*INPLACE\b", kw, re.I) and re.search(r"\bLOCK\s*=\s*NONE\b", kw, re.I))
+            explicit_blocking = bool(re.search(r"\bALGORITHM\s*=\s*COPY\b|\bLOCK\s*=\s*(?:EXCLUSIVE|SHARED)\b", kw, re.I))
+
+            if is_rebuild:
+                findings.append(_finding("MY003", "CRITICAL", "COPY / TABLE REBUILD (blocking InnoDB table rebuild)", line, statement, RULE_BY_ID["MY003"]["remediation"]))
+            elif explicit_blocking or not (has_instant or has_inplace_none):
+                findings.append(_finding("MY001", "CRITICAL", "TABLE LOCK (ALTER TABLE missing ALGORITHM=INSTANT or ALGORITHM=INPLACE, LOCK=NONE)", line, statement, RULE_BY_ID["MY001"]["remediation"]))
+            if is_breaking:
+                findings.append(_finding("MY005", "HIGH", "BREAKING SCHEMA CHANGE (column drop/rename)", line, statement, RULE_BY_ID["MY005"]["remediation"]))
+
+    filtered = [
+        f for f in findings
+        if f.rule_id not in ignored and f.rule_id not in inline_suppressed.get(f.line, set())
+    ]
+    filtered.sort(key=lambda f: (f.line, SEVERITY_ORDER.get(f.severity, 9), f.rule_id))
+    return filtered
+
+
 def analyze_sql(
     sql: str,
     assume_transaction: bool = False,
     ignore_rules: Iterable[str] | None = None,
     apply_inline_suppressions: bool = True,
+    dialect: str = "postgres",
 ) -> list[Finding]:
-    """Return lock-hazard findings for a PostgreSQL migration script."""
+    """Return lock-hazard findings for a PostgreSQL or MySQL/Vitess migration script."""
+    if dialect.lower() == "mysql":
+        return _analyze_mysql_sql(
+            sql,
+            ignore_rules=ignore_rules,
+            apply_inline_suppressions=apply_inline_suppressions,
+        )
     cleaned = clean_sql(sql)
     findings: list[Finding] = []
 
@@ -1016,15 +1137,22 @@ def main() -> int:
     parser.add_argument("--assume-transaction", action="store_true",
                         help="Treat each file as wrapped in a transaction (flags CONCURRENTLY as PG006)")
     parser.add_argument("--config", type=Path, default=None, help="JSON config file")
+    parser.add_argument(
+        "--dialect",
+        choices=["postgres", "mysql"],
+        default="postgres",
+        help="SQL dialect to analyze: postgres (default) or mysql (MySQL/Vitess Online DDL)",
+    )
     parser.add_argument("--list-rules", action="store_true", help="List all rules and exit")
     parser.add_argument("--version", action="version", version=f"pg-migration-skill {VERSION}")
     args = parser.parse_args()
 
     if args.list_rules:
+        catalog = MYSQL_RULE_CATALOG if args.dialect == "mysql" else RULE_CATALOG
         if args.format == "json":
-            print(json.dumps({"version": VERSION, "rules": RULE_CATALOG}, indent=2))
+            print(json.dumps({"version": VERSION, "rules": catalog}, indent=2))
         else:
-            for rule in RULE_CATALOG:
+            for rule in catalog:
                 print(f"{rule['rule_id']} [{rule['severity']}] {rule['title']}: {rule['summary']}")
         return 0
 
@@ -1048,6 +1176,7 @@ def main() -> int:
             sql,
             assume_transaction=assume_transaction,
             ignore_rules=ignore_rules,
+            dialect=args.dialect,
         )
         results.append({
             "file": display_path,

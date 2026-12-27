@@ -102,7 +102,7 @@ class AnalyzerCliTests(unittest.TestCase):
         proc = self.run_cli("--list-rules", "--format", "json")
         self.assertEqual(proc.returncode, 0)
         data = json.loads(proc.stdout)
-        self.assertEqual(data["version"], "0.3.0")
+        self.assertEqual(data["version"], "0.3.3")
         self.assertEqual([r["rule_id"] for r in data["rules"]], [f"PG{i:03d}" for i in range(1, 16)])
 
     def test_directory_scan_and_sarif(self) -> None:
