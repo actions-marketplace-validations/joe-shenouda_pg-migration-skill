@@ -76,11 +76,11 @@ test("MCP server exposes six local analysis tools with disclosed subprocess exec
     const init = await client.request(1, "initialize", {
       protocolVersion: "2025-06-18",
       capabilities: {},
-      clientInfo: { name: "pg-migration-skill-smoke", version: "0.3.3" },
+      clientInfo: { name: "pg-migration-skill-smoke", version: "0.4.0" },
     });
     assert.ok(!init.error, JSON.stringify(init.error));
     assert.equal(init.result.serverInfo.name, "pg-migration-skill");
-    assert.equal(init.result.serverInfo.version, "0.3.3");
+    assert.equal(init.result.serverInfo.version, "0.4.0");
     client.send({ jsonrpc: "2.0", method: "notifications/initialized" });
 
     const list = await client.request(2, "tools/list", {});
@@ -156,7 +156,7 @@ test("MCP server exposes six local analysis tools with disclosed subprocess exec
       name: "list_migration_rules",
       arguments: { ruleId: "PG013" },
     });
-    assert.equal(rules.result.structuredContent.version, "0.3.3");
+    assert.equal(rules.result.structuredContent.version, "0.4.0");
     assert.deepEqual(rules.result.structuredContent.rules.map((r) => r.rule_id), ["PG013"]);
 
     const scan = await client.request(9, "tools/call", {

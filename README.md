@@ -63,7 +63,7 @@ The MCP server is published on npm as [`pg-migration-skill-mcp`](https://www.npm
 
 Pin the exact version you reviewed. `npx` downloads the self-contained package (the analyzer, rewriter, runner, and migration finder are bundled in `dist/`) on first run. It requires **Python 3.10+** (`python3` on Linux/macOS, `python` on Windows) and **Node 22.20+**. Set `PG_MIGRATION_SKILL_PYTHON` if Python is not on PATH under one of those names.
 
-> Note: the published npm package `pg-migration-skill-mcp` remains at `0.3.0`. The repository on `main` (version `0.3.3`) adds the optional `dialect` parameter (`postgres` or `mysql`) on the audit, lint and rules tools and the opt-in `inspect_table_catalog` tool; build from the local clone below to use those changes before they are published.
+> Note: the published npm package `pg-migration-skill-mcp` remains at `0.3.0`. The repository on `main` (version `0.4.0`) adds the optional `dialect` parameter (`postgres` or `mysql`) on the audit, lint and rules tools and the opt-in `inspect_table_catalog` tool; build from the local clone below to use those changes before they are published.
 
 <details>
 <summary>Prefer to run from a local clone instead?</summary>
@@ -126,7 +126,7 @@ python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --con
 Use the repository as a composite GitHub Action:
 
 ```yaml
-- uses: joe-shenouda/pg-migration-skill@v0.3.2
+- uses: joe-shenouda/pg-migration-skill@v0.4.0
   with:
     paths: prisma/migrations drizzle
     fail-on: high

@@ -29,7 +29,7 @@
 <meta name="twitter:title" content="pg-migration-skill — PostgreSQL &amp; MySQL Lock-Hazard Guard">
 <meta name="twitter:description" content="Audits AI-generated PostgreSQL and MySQL/Vitess migrations against 21 lock-hazard rules and rewrites the safe fixes.">
 <meta name="twitter:image" content="https://www.shenouda.nl/og/v2/pg-migration-skill.png?v=3">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "pg-migration-skill", "alternateName": "pg-migration-skill-mcp", "url": "https://www.shenouda.nl/pg-migration-skill/", "description": "Audits AI-generated PostgreSQL and MySQL/Vitess migrations against 21 lock-hazard rules and rewrites the safe fixes. Includes 7 MCP tools, catalog opt-in.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "inLanguage": "en", "softwareVersion": "0.3.3", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "sameAs": ["https://github.com/joe-shenouda/pg-migration-skill", "https://www.npmjs.com/package/pg-migration-skill-mcp", "https://github.com/marketplace/actions/pg-migration-skill"], "author": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}, "publisher": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "pg-migration-skill", "alternateName": "pg-migration-skill-mcp", "url": "https://www.shenouda.nl/pg-migration-skill/", "description": "Audits AI-generated PostgreSQL and MySQL/Vitess migrations against 21 lock-hazard rules and rewrites the safe fixes. Includes 7 MCP tools, catalog opt-in.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "inLanguage": "en", "softwareVersion": "0.4.0", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "sameAs": ["https://github.com/joe-shenouda/pg-migration-skill", "https://www.npmjs.com/package/pg-migration-skill-mcp", "https://github.com/marketplace/actions/pg-migration-skill"], "author": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}, "publisher": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}}</script>
 <style>
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:400;src:url(/cf-fonts/v/dm-sans/5.2.8/latin/wght/normal.woff2) format('woff2');font-display:swap;}
 :root{
@@ -431,7 +431,7 @@ ALTER TABLE orders ADD CONSTRAINT fk_orders_user
       <div class="card">
         <span class="tag">GitHub Action</span>
         <h3>Composite action + Marketplace</h3>
-        <p><code>uses: joe-shenouda/pg-migration-skill&#64;v0.3.3</code> with inputs <code>paths</code>, <code>fail-on</code>, <code>format</code>, <code>ignore</code>, and <code>assume-transaction</code>. Listed on the <a href="https://github.com/marketplace/actions/pg-migration-skill" target="_blank" rel="noopener">GitHub Marketplace</a> (code-quality, security).</p>
+        <p><code>uses: joe-shenouda/pg-migration-skill&#64;v0.4.0</code> with inputs <code>paths</code>, <code>fail-on</code>, <code>format</code>, <code>ignore</code>, and <code>assume-transaction</code>. Listed on the <a href="https://github.com/marketplace/actions/pg-migration-skill" target="_blank" rel="noopener">GitHub Marketplace</a> (code-quality, security).</p>
       </div>
       <div class="card">
         <span class="tag">MCP server</span>
@@ -498,7 +498,7 @@ python3 skills/pg-migration-skill/scripts/rewrite_migration.py migrations/001.sq
   --statement-timeout 30s --emit-followup 002_validate.sql --format text
 
 <span class="c"># D. run it in GitHub Actions</span>
-<span class="c"># - uses: joe-shenouda/pg-migration-skill&#64;v0.3.3</span>
+<span class="c"># - uses: joe-shenouda/pg-migration-skill&#64;v0.4.0</span>
 <span class="c">#   with: { paths: prisma/migrations, fail-on: high, format: github }</span></div>
     </div>
   </div>

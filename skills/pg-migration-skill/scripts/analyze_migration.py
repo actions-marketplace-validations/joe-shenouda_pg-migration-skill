@@ -16,7 +16,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Iterable
 
-VERSION = "0.3.3"
+VERSION = "0.4.0"
 PROJECT_URL = "https://github.com/joe-shenouda/pg-migration-skill"
 SEVERITY_ORDER = {"CRITICAL": 0, "HIGH": 1, "WARN": 2}
 FAIL_ON_ORDER = {"critical": 0, "high": 1, "warn": 2}

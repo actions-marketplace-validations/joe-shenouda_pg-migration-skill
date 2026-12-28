@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-28
 
 ### Added
 
@@ -11,7 +11,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- Synced `mcp-server/package.json`, `mcp-server/src/index.ts`, and `analyze_migration.py` versions to `0.3.3`.
+- Synced `mcp-server/package.json`, `mcp-server/src/index.ts`, and `analyze_migration.py` versions to `0.4.0`.
+- Published npm package remains at `0.3.0`; repository and MCP metadata are versioned `0.4.0` for this GitHub release.
 - Added the project homepage source at `docs/shenouda-page/index.html`, published at https://www.shenouda.nl/pg-migration-skill/, and pointed the npm package `homepage` field and MCP Registry `server.json` `websiteUrl` there.
 
 ### Security
