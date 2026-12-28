@@ -1109,6 +1109,148 @@ def _render_sarif(results: list[dict]) -> str:
     return json.dumps(payload, indent=2)
 
 
+def _lock_impact(lock_level: str, rule_id: str) -> dict[str, object]:
+    up = lock_level.upper()
+    blocks_reads = "ACCESS EXCLUSIVE" in up or "TABLE REWRITE" in up
+    blocks_writes = blocks_reads or ("SHARE" in up and "UPDATE EXCLUSIVE" not in up) or "EXCLUSIVE" in up
+    table_rewrite = rule_id in {"PG003", "PG007", "PG015", "MY003"} or "REWRITE" in up
+    phase = (
+        "Expand -> Backfill -> Contract"
+        if rule_id in {"PG003", "PG007", "PG008", "PG012", "MY003", "MY005"}
+        else ("Online CONCURRENTLY (outside tx)" if rule_id in {"PG001", "PG004", "PG014"} else (
+            "Add NOT VALID -> Validate separately" if rule_id in {"PG002", "PG013"} else "Guarded DDL / Manual review"
+        ))
+    )
+    return {
+        "blocks_reads": blocks_reads,
+        "blocks_writes": blocks_writes,
+        "table_rewrite": table_rewrite,
+        "rollout_strategy": phase,
+    }
+
+
+def build_lock_impact_matrix(results: list[dict]) -> dict[str, object]:
+    rows: list[dict[str, object]] = []
+    penalty = 0
+    for res in results:
+        for f in res["findings"]:
+            imp = _lock_impact(str(f["lock_level"]), str(f["rule_id"]))
+            sev = str(f["severity"])
+            penalty += 30 if sev == "CRITICAL" else (14 if sev == "HIGH" else 5)
+            rows.append({
+                "file": res["file"],
+                "line": f["line"],
+                "rule_id": f["rule_id"],
+                "severity": sev,
+                "lock_level": f["lock_level"],
+                "statement": f["statement"],
+                "remediation": f["remediation"],
+                **imp,
+            })
+    score = max(0, 100 - min(100, penalty))
+    grade = "A+" if score >= 95 else ("A" if score >= 85 else ("B" if score >= 75 else ("C" if score >= 60 else ("D" if score >= 45 else "F"))))
+    return {
+        "version": VERSION,
+        "safety_score": score,
+        "grade": grade,
+        "files_scanned": len(results),
+        "total_hazards": len(rows),
+        "blocks_reads_count": sum(1 for r in rows if r["blocks_reads"]),
+        "blocks_writes_count": sum(1 for r in rows if r["blocks_writes"]),
+        "table_rewrites_count": sum(1 for r in rows if r["table_rewrite"]),
+        "rows": rows,
+    }
+
+
+def _render_matrix(results: list[dict]) -> str:
+    m = build_lock_impact_matrix(results)
+    lines = [
+        f"## Lock-Hazard & Table-Rewrite Impact Matrix (Score: {m['safety_score']}/100 · Grade {m['grade']})",
+        "",
+        f"- **Files scanned:** {m['files_scanned']} · **Hazards:** {m['total_hazards']} · **Blocks Reads:** {m['blocks_reads_count']} · **Blocks Writes:** {m['blocks_writes_count']} · **Full Table Rewrites:** {m['table_rewrites_count']}",
+        "",
+    ]
+    if not m["rows"]:
+        lines.append("PASS: Zero lock hazards or table rewrites detected.")
+        return "\n".join(lines) + "\n"
+    lines.extend([
+        "| File | Line | Rule | Severity | Lock Level | Blocks SELECT | Blocks DML | Table Rewrite | Rollout Strategy |",
+        "| :--- | :---: | :--- | :--- | :--- | :---: | :---: | :---: | :--- |",
+    ])
+    for r in m["rows"]:
+        lines.append(
+            f"| `{r['file']}` | {r['line']} | `{r['rule_id']}` | **{r['severity']}** | {r['lock_level']} | "
+            f"{'YES' if r['blocks_reads'] else 'no'} | {'YES' if r['blocks_writes'] else 'no'} | "
+            f"{'YES' if r['table_rewrite'] else 'no'} | {r['rollout_strategy']} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def _render_html(results: list[dict]) -> str:
+    import html as _html
+    m = build_lock_impact_matrix(results)
+    rows_html = []
+    for r in m["rows"]:
+        sev = str(r["severity"]).lower()
+        rows_html.append(
+            f"<tr class='row' data-sev='{_html.escape(str(r['severity']))}' data-txt='{_html.escape((str(r['file']) + ' ' + str(r['rule_id']) + ' ' + str(r['statement'])).lower())}'>"
+            f"<td><code>{_html.escape(str(r['file']))}:{r['line']}</code></td>"
+            f"<td><span class='badge {sev}'>{_html.escape(str(r['severity']))}</span> <code>{_html.escape(str(r['rule_id']))}</code></td>"
+            f"<td>{_html.escape(str(r['lock_level']))}</td>"
+            f"<td class='{'yes' if r['blocks_reads'] else 'no'}'>{'BLOCKED' if r['blocks_reads'] else 'OK'}</td>"
+            f"<td class='{'yes' if r['blocks_writes'] else 'no'}'>{'BLOCKED' if r['blocks_writes'] else 'OK'}</td>"
+            f"<td class='{'yes' if r['table_rewrite'] else 'no'}'>{'REWRITE' if r['table_rewrite'] else 'none'}</td>"
+            f"<td><b>{_html.escape(str(r['rollout_strategy']))}</b><div class='muted'>{_html.escape(str(r['remediation']))}</div>"
+            f"<pre class='stmt'>{_html.escape(str(r['statement']))}</pre></td></tr>"
+        )
+    score_cls = "ok" if m["safety_score"] >= 85 else ("high" if m["safety_score"] >= 60 else "critical")
+    script = (
+        "(function(){const rows=Array.from(document.querySelectorAll('tr.row'));"
+        "const pills=Array.from(document.querySelectorAll('.pill'));"
+        "const q=document.getElementById('pg-q');let cur='ALL';"
+        "function upd(){const s=(q&&q.value||'').trim().toLowerCase();"
+        "rows.forEach(r=>{const ok=(cur==='ALL'||r.dataset.sev===cur)&&(!s||r.dataset.txt.includes(s));"
+        "r.style.display=ok?'':'none';});}"
+        "pills.forEach(p=>p.addEventListener('click',()=>{cur=p.dataset.sev;"
+        "pills.forEach(x=>x.classList.toggle('active',x===p));upd();}));"
+        "if(q)q.addEventListener('input',upd);})();"
+    )
+    return (
+        f"<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+        f"<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        f"<title>pg-migration-skill — Lock-Hazard Safety Report</title>"
+        "<style>body{font-family:system-ui,sans-serif;background:#0b1017;color:#e6edf3;margin:0;padding:24px}"
+        ".wrap{max-width:1280px;margin:0 auto}.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #263244;padding-bottom:14px;margin-bottom:18px}"
+        ".kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}"
+        ".kpi{background:#131a24;border:1px solid #263244;border-radius:10px;padding:14px}"
+        ".kpi-l{font-size:11px;text-transform:uppercase;color:#8b9bb0}.kpi-v{font-size:24px;font-weight:700;margin-top:4px}"
+        ".bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.pill{background:#1c2636;color:#e6edf3;border:1px solid #263244;border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer}"
+        ".pill.active{background:#58a6ff;color:#0b1017;font-weight:700}.search{flex:1;min-width:200px;background:#131a24;color:#e6edf3;border:1px solid #263244;border-radius:8px;padding:6px 10px}"
+        "table{width:100%;border-collapse:collapse;background:#131a24;border:1px solid #263244;border-radius:10px;overflow:hidden;font-size:13px}"
+        "th,td{padding:10px 12px;border-bottom:1px solid #263244;text-align:left;vertical-align:top}th{background:#182230;color:#79c0ff;font-size:12px}"
+        ".badge{padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700}.badge.critical{background:#da3633;color:#fff}.badge.high{background:#d29922;color:#0b1017}.badge.warn{background:#1f6feb;color:#fff}.badge.ok{background:#238636;color:#fff}"
+        ".yes{color:#f85149;font-weight:700}.no{color:#3fb950}.muted{color:#8b9bb0;font-size:12px;margin-top:4px}"
+        "pre.stmt{background:#0b1017;border:1px solid #263244;border-radius:6px;padding:6px 8px;margin:6px 0 0;font-size:11px;overflow-x:auto}</style></head>"
+        f"<body><div class='wrap'><div class='hdr'><div><h2 style='margin:0'>pg-migration-skill v{VERSION} — Lock-Hazard Safety Dashboard</h2>"
+        f"<div class='muted'>{m['files_scanned']} migration file(s) scanned</div></div>"
+        f"<span class='badge {score_cls}'>Safety Score: {m['safety_score']}/100 (Grade {m['grade']})</span></div>"
+        f"<div class='kpis'>"
+        f"<div class='kpi'><div class='kpi-l'>Total Hazards</div><div class='kpi-v'>{m['total_hazards']}</div></div>"
+        f"<div class='kpi'><div class='kpi-l'>Blocks SELECT (Reads)</div><div class='kpi-v' style='color:#f85149'>{m['blocks_reads_count']}</div></div>"
+        f"<div class='kpi'><div class='kpi-l'>Blocks INSERT/UPDATE/DELETE</div><div class='kpi-v' style='color:#e3b341'>{m['blocks_writes_count']}</div></div>"
+        f"<div class='kpi'><div class='kpi-l'>Full Table Rewrites</div><div class='kpi-v' style='color:#f85149'>{m['table_rewrites_count']}</div></div>"
+        f"</div>"
+        "<div class='bar'><button class='pill active' data-sev='ALL'>All</button>"
+        "<button class='pill' data-sev='CRITICAL'>Critical</button>"
+        "<button class='pill' data-sev='HIGH'>High</button>"
+        "<button class='pill' data-sev='WARN'>Warn</button>"
+        "<input id='pg-q' class='search' placeholder='Filter by file, rule ID, or SQL...'></div>"
+        "<table><thead><tr><th>Location</th><th>Rule</th><th>Lock Mode</th><th>SELECT</th><th>DML Writes</th><th>Table Rewrite</th><th>Zero-Downtime Strategy &amp; SQL</th></tr></thead>"
+        f"<tbody>{''.join(rows_html) or '<tr><td colspan=7 class=no>PASS: Zero lock hazards detected.</td></tr>'}</tbody></table>"
+        f"</div><script>{script}</script></body></html>"
+    )
+
+
 def _threshold_exit(findings: list[Finding], fail_on: str) -> int:
     if fail_on == "never":
         return 0
@@ -1126,7 +1268,7 @@ def main() -> int:
     parser.add_argument("paths", nargs="*", help="SQL file(s), directory(ies), or - for stdin")
     parser.add_argument(
         "--format",
-        choices=["json", "text", "sarif", "github", "markdown"],
+        choices=["json", "text", "sarif", "github", "markdown", "matrix", "html"],
         default="json",
         help="Output format (default: json)",
     )
@@ -1224,6 +1366,10 @@ def main() -> int:
         print(_render_markdown(results), end="")
     elif args.format == "sarif":
         print(_render_sarif(results))
+    elif args.format == "matrix":
+        print(_render_matrix(results), end="")
+    elif args.format == "html":
+        print(_render_html(results))
 
     return _threshold_exit(all_findings, fail_on)
 

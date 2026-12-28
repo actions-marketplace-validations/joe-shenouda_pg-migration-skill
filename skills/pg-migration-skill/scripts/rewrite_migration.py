@@ -107,18 +107,33 @@ def _split_raw_chunks(text: str) -> list[tuple[str, str]]:
     return parts
 
 
-def _transform_alter_statement(raw_stmt: str) -> tuple[str, list[dict[str, object]]]:
+def _extract_alter_table_name(raw_stmt: str) -> str:
+    m = re.search(
+        r"\bALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?([A-Za-z_\"][A-Za-z0-9_.\"$]*)",
+        clean_sql(raw_stmt),
+        re.I,
+    )
+    return m.group(1) if m else "<table>"
+
+
+def _extract_constraint_name(chunk: str) -> str | None:
+    m = re.search(r"\bADD\s+CONSTRAINT\s+([A-Za-z_\"][A-Za-z0-9_\"$]*)", clean_sql(chunk), re.I)
+    return m.group(1) if m else None
+
+
+def _transform_alter_statement(raw_stmt: str) -> tuple[str, list[dict[str, object]], list[tuple[str, str]]]:
     fixes: list[dict[str, object]] = []
+    followups: list[tuple[str, str]] = []
+    table_name = _extract_alter_table_name(raw_stmt)
     chunks = _split_raw_chunks(raw_stmt)
     rebuilt: list[str] = []
     for chunk, sep in chunks:
         kw = _normalize(_mask_literals(clean_sql(chunk)))
         m = ADD_CONSTRAINT_RE.search(kw)
-        changed = False
         if m:
             con_type = _normalize(m.group(1)).upper()
             tail = kw[m.end():]
-            if con_type in {"CHECK", "FOREIGN KEY"} and not re.search(r"\bNOT\s+VALID\b", tail, re.I):
+            if con_type in {"CHECK", "FOREIGN KEY", "NOT NULL"} and not re.search(r"\bNOT\s+VALID\b", tail, re.I):
                 stripped = chunk.rstrip()
                 trailing = chunk[len(stripped):]
                 chunk = stripped + " NOT VALID" + trailing
@@ -126,12 +141,14 @@ def _transform_alter_statement(raw_stmt: str) -> tuple[str, list[dict[str, objec
                     "rule_id": "PG002",
                     "action": f"Appended NOT VALID to {con_type} constraint.",
                 })
-                changed = True
+                cname = _extract_constraint_name(chunk)
+                if cname:
+                    followups.append((table_name, cname))
         rebuilt.append(chunk + sep)
-    return ("".join(rebuilt), fixes) if fixes else (raw_stmt, [])
+    return ("".join(rebuilt), fixes, followups) if fixes else (raw_stmt, [], [])
 
 
-def _transform_statement(raw_stmt: str) -> tuple[str, list[dict[str, object]]]:
+def _transform_statement(raw_stmt: str) -> tuple[str, list[dict[str, object]], list[tuple[str, str]]]:
     kw = _normalize(_mask_literals(clean_sql(raw_stmt)))
     if CREATE_INDEX_RE.search(kw):
         new_stmt, count = re.subn(
@@ -145,7 +162,7 @@ def _transform_statement(raw_stmt: str) -> tuple[str, list[dict[str, object]]]:
             return new_stmt, [{
                 "rule_id": "PG001",
                 "action": "Inserted CONCURRENTLY into CREATE INDEX (run outside a transaction block).",
-            }]
+            }], []
     if DROP_INDEX_RE.search(kw):
         new_stmt, count = re.subn(
             r"(\bDROP\s+INDEX)\s+(?!CONCURRENTLY\b)",
@@ -158,16 +175,47 @@ def _transform_statement(raw_stmt: str) -> tuple[str, list[dict[str, object]]]:
             return new_stmt, [{
                 "rule_id": "PG004",
                 "action": "Inserted CONCURRENTLY into DROP INDEX (run outside a transaction block).",
-            }]
+            }], []
+    if re.match(r"^REINDEX\s+(?:\([^)]*\)\s+)?(?:INDEX|TABLE|SCHEMA|DATABASE)\s+(?!CONCURRENTLY\b)", kw, re.I):
+        new_stmt, count = re.subn(
+            r"(\bREINDEX\s+(?:\([^)]*\)\s+)?(?:INDEX|TABLE|SCHEMA|DATABASE))\s+(?!CONCURRENTLY\b)",
+            r"\1 CONCURRENTLY ",
+            raw_stmt,
+            count=1,
+            flags=re.I,
+        )
+        if count:
+            return new_stmt, [{
+                "rule_id": "PG014",
+                "action": "Inserted CONCURRENTLY into REINDEX (run outside a transaction block).",
+            }], []
     if ALTER_TABLE_RE.match(kw):
         return _transform_alter_statement(raw_stmt)
-    return raw_stmt, []
+    return raw_stmt, [], []
+
+
+def _build_followup_sql(followups: list[tuple[str, str]]) -> str:
+    if not followups:
+        return ""
+    lines = [
+        "-- Phase 2 follow-up migration: validate NOT VALID constraints online (SHARE UPDATE EXCLUSIVE lock)",
+        "SET lock_timeout = '2s';",
+        "",
+    ]
+    seen: set[tuple[str, str]] = set()
+    for tbl, cname in followups:
+        if (tbl, cname) in seen:
+            continue
+        seen.add((tbl, cname))
+        lines.append(f"ALTER TABLE {tbl} VALIDATE CONSTRAINT {cname};")
+    return "\n".join(lines) + "\n"
 
 
 def rewrite_sql(
     sql: str,
     assume_transaction: bool = False,
     ignore_rules=None,
+    statement_timeout: str | None = None,
 ) -> dict[str, object]:
     """Return a deterministic rewrite result without touching the filesystem."""
     original_findings = analyze_sql(
@@ -175,6 +223,7 @@ def rewrite_sql(
     )
     cleaned = clean_sql(sql)
     edits: list[tuple[int, int, str, int, list[dict[str, object]]]] = []
+    all_followups: list[tuple[str, str]] = []
 
     for start, end in split_statements(cleaned):
         raw_clean = cleaned[start:end]
@@ -186,9 +235,10 @@ def rewrite_sql(
         stmt_end = pos + len(stmt_clean)
         raw_stmt = sql[pos:stmt_end]
         line = sql.count("\n", 0, pos) + 1
-        new_stmt, fixes = _transform_statement(raw_stmt)
+        new_stmt, fixes, followups = _transform_statement(raw_stmt)
         if new_stmt != raw_stmt:
             edits.append((pos, stmt_end, new_stmt, line, fixes))
+            all_followups.extend(followups)
 
     rewritten = sql
     applied: list[dict[str, object]] = []
@@ -204,14 +254,29 @@ def rewrite_sql(
     has_lock_timeout = bool(
         re.search(r"\bSET\s+(?:(?:LOCAL|SESSION)\s+)?lock_timeout\b", masked_after, re.I)
     )
+    has_stmt_timeout = bool(
+        re.search(r"\bSET\s+(?:(?:LOCAL|SESSION)\s+)?statement_timeout\b", masked_after, re.I)
+    )
+    header_lines: list[str] = []
     if has_alter and not has_lock_timeout:
-        rewritten = "SET lock_timeout = '2s';\n\n" + rewritten
+        header_lines.append("SET lock_timeout = '2s';")
         applied.insert(0, {
             "line": 1,
             "rule_id": "PG005",
             "action": "Prepended SET lock_timeout = '2s'; before DDL.",
         })
+    if statement_timeout and not has_stmt_timeout:
+        safe_val = statement_timeout.replace("'", "")
+        header_lines.append(f"SET statement_timeout = '{safe_val}';")
+        applied.insert(0, {
+            "line": 1,
+            "rule_id": "GUARD",
+            "action": f"Prepended SET statement_timeout = '{safe_val}'; safety guard.",
+        })
+    if header_lines:
+        rewritten = "\n".join(header_lines) + "\n\n" + rewritten
 
+    followup_sql = _build_followup_sql(all_followups)
     remaining = analyze_sql(
         rewritten, assume_transaction=assume_transaction, ignore_rules=ignore_rules
     )
@@ -225,6 +290,7 @@ def rewrite_sql(
         "remaining_findings": remaining_dicts,
         "safe": not any(f.severity == "CRITICAL" for f in remaining),
         "rewritten_sql": rewritten,
+        "followup_sql": followup_sql,
     }
 
 
@@ -251,6 +317,10 @@ def _render_text(result: dict, label: str, diff: str) -> str:
     if diff:
         lines.append("")
         lines.append(diff.rstrip())
+    if result.get("followup_sql"):
+        lines.append("")
+        lines.append("Phase-2 follow-up migration (run separately after deploy):")
+        lines.append(str(result["followup_sql"]).rstrip())
     if result["remaining_findings"]:
         lines.append("")
         lines.append(f"Manual review remaining ({result['remaining_count']}):")
@@ -267,8 +337,10 @@ def main() -> int:
         description="Deterministically rewrite safe-to-fix PostgreSQL migration hazards (read-only by default)."
     )
     parser.add_argument("file", help="SQL migration file, or - to read from stdin")
-    parser.add_argument("--format", choices=["json", "text", "diff"], default="json")
+    parser.add_argument("--format", choices=["json", "text", "diff", "followup"], default="json")
     parser.add_argument("--write", action="store_true", help="Overwrite the input file with the rewritten SQL")
+    parser.add_argument("--emit-followup", type=Path, default=None, help="Write generated Phase-2 VALIDATE CONSTRAINT SQL to a file")
+    parser.add_argument("--statement-timeout", default=None, help="Optional statement_timeout guard to prepend (e.g. '30s')")
     parser.add_argument("--assume-transaction", action="store_true")
     parser.add_argument("--ignore", action="append", default=[])
     parser.add_argument("--config", type=Path, default=None)
@@ -299,7 +371,12 @@ def main() -> int:
         print(json.dumps({"error": f"Could not read input: {exc}"}), file=sys.stderr)
         return 2
 
-    result = rewrite_sql(sql, assume_transaction=assume_transaction, ignore_rules=ignore_rules)
+    result = rewrite_sql(
+        sql,
+        assume_transaction=assume_transaction,
+        ignore_rules=ignore_rules,
+        statement_timeout=args.statement_timeout,
+    )
     diff = _unified_diff(sql, str(result["rewritten_sql"]), label)
     written = False
     if args.write:
@@ -310,16 +387,27 @@ def main() -> int:
             print(json.dumps({"error": f"Could not write {args.file}: {exc}"}), file=sys.stderr)
             return 2
 
+    followup_written = False
+    if args.emit_followup and result["followup_sql"]:
+        try:
+            args.emit_followup.write_text(str(result["followup_sql"]), encoding="utf-8", newline="\n")
+            followup_written = True
+        except OSError as exc:
+            print(json.dumps({"error": f"Could not write {args.emit_followup}: {exc}"}), file=sys.stderr)
+            return 2
+
     payload = {
         "file": label,
         "changed": result["changed"],
         "written": written,
+        "followup_written": followup_written,
         "applied_fixes": result["applied_fixes"],
         "original_finding_count": result["original_finding_count"],
         "remaining_count": result["remaining_count"],
         "remaining_findings": result["remaining_findings"],
         "safe": result["safe"],
         "rewritten_sql": result["rewritten_sql"],
+        "followup_sql": result["followup_sql"],
         "unified_diff": diff,
     }
 
@@ -328,6 +416,9 @@ def main() -> int:
     elif args.format == "diff":
         if diff:
             print(diff, end="" if diff.endswith("\n") else "\n")
+    elif args.format == "followup":
+        if result["followup_sql"]:
+            print(str(result["followup_sql"]), end="")
     else:
         print(_render_text(result, label, diff))
 
