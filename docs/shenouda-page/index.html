@@ -12,24 +12,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#07111f">
-<title>pg-migration-skill — PostgreSQL Lock-Hazard Guard</title>
-<meta name="description" content="pg-migration-skill audits AI-generated PostgreSQL migrations with 15 deterministic lock-hazard rules, rewrites safe fixes and serves 6 local MCP tools.">
+<title>pg-migration-skill — PostgreSQL &amp; MySQL Lock-Hazard Guard</title>
+<meta name="description" content="Audits AI-generated PostgreSQL and MySQL/Vitess migrations against 21 lock-hazard rules and rewrites the safe fixes. Includes 7 MCP tools, catalog opt-in.">
 <meta name="author" content="Joseph Shenouda">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://www.shenouda.nl/pg-migration-skill/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Joseph Shenouda">
-<meta property="og:title" content="pg-migration-skill — PostgreSQL Lock-Hazard Guard">
-<meta property="og:description" content="Stop AI coding agents shipping table-locking PostgreSQL migrations: 15 rules, a safe rewriter and 6 local MCP tools.">
+<meta property="og:title" content="pg-migration-skill — PostgreSQL &amp; MySQL Lock-Hazard Guard">
+<meta property="og:description" content="Audits AI-generated PostgreSQL and MySQL/Vitess migrations against 21 lock-hazard rules and rewrites the safe fixes.">
 <meta property="og:url" content="https://www.shenouda.nl/pg-migration-skill/">
-<meta property="og:image" content="https://www.shenouda.nl/og/v2/pg-migration-skill.png">
+<meta property="og:image" content="https://www.shenouda.nl/og/v2/pg-migration-skill.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="pg-migration-skill — PostgreSQL Lock-Hazard Guard">
-<meta name="twitter:description" content="Stop AI coding agents shipping table-locking PostgreSQL migrations: 15 rules, a safe rewriter and 6 local MCP tools.">
-<meta name="twitter:image" content="https://www.shenouda.nl/og/v2/pg-migration-skill.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "pg-migration-skill", "alternateName": "pg-migration-skill-mcp", "url": "https://www.shenouda.nl/pg-migration-skill/", "description": "pg-migration-skill audits AI-generated PostgreSQL migrations with 15 deterministic lock-hazard rules, rewrites safe fixes and serves 6 local MCP tools.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "inLanguage": "en", "softwareVersion": "0.3.3", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "sameAs": ["https://github.com/joe-shenouda/pg-migration-skill", "https://www.npmjs.com/package/pg-migration-skill-mcp", "https://github.com/marketplace/actions/pg-migration-skill"], "author": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}, "publisher": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}}</script>
+<meta name="twitter:title" content="pg-migration-skill — PostgreSQL &amp; MySQL Lock-Hazard Guard">
+<meta name="twitter:description" content="Audits AI-generated PostgreSQL and MySQL/Vitess migrations against 21 lock-hazard rules and rewrites the safe fixes.">
+<meta name="twitter:image" content="https://www.shenouda.nl/og/v2/pg-migration-skill.png?v=2">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "pg-migration-skill", "alternateName": "pg-migration-skill-mcp", "url": "https://www.shenouda.nl/pg-migration-skill/", "description": "Audits AI-generated PostgreSQL and MySQL/Vitess migrations against 21 lock-hazard rules and rewrites the safe fixes. Includes 7 MCP tools, catalog opt-in.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "inLanguage": "en", "softwareVersion": "0.3.3", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "sameAs": ["https://github.com/joe-shenouda/pg-migration-skill", "https://www.npmjs.com/package/pg-migration-skill-mcp", "https://github.com/marketplace/actions/pg-migration-skill"], "author": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}, "publisher": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}}</script>
 <style>
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:400;src:url(/cf-fonts/v/dm-sans/5.2.8/latin/wght/normal.woff2) format('woff2');font-display:swap;}
 :root{
@@ -138,7 +138,7 @@ footer a:hover{color:#fff}
     </a>
     <div class="nav-links">
       <a href="#why">Why</a>
-      <a href="#rules">15 rules</a>
+      <a href="#rules">21 rules</a>
       <a href="#rewrite">Rewriter</a>
       <a href="#mcp-tools">MCP tools</a>
       <a href="#benchmarks">Benchmarks</a>
@@ -152,13 +152,13 @@ footer a:hover{color:#fff}
   <div class="wrap">
     <div class="hero-grid">
       <div>
-        <div class="eyebrow">PostgreSQL 14&ndash;18 &middot; Agent Skill + MCP server</div>
+        <div class="eyebrow">PostgreSQL 14&ndash;18 &middot; MySQL/Vitess &middot; Agent Skill + MCP server</div>
         <h1>Stop table-locking migrations <span>before production.</span></h1>
-        <p class="lede">pg-migration-skill audits AI-generated PostgreSQL migrations with 15 deterministic lock-hazard rules, rewrites the mechanical zero-downtime fixes, and serves six local MCP tools. 100% local, zero cloud API keys.</p>
+        <p class="lede">pg-migration-skill audits AI-generated PostgreSQL and MySQL/Vitess migrations with 21 deterministic lock-hazard rules, rewrites the mechanical zero-downtime fixes, and serves seven local MCP tools including opt-in read-only catalog inspection. 100% local, zero cloud API keys.</p>
         <div>
           <span class="pill">Open source &middot; MIT</span>
-          <span class="pill">15 deterministic rules</span>
-          <span class="pill">6 local MCP tools</span>
+          <span class="pill">21 deterministic rules</span>
+          <span class="pill">7 local MCP tools</span>
           <span class="pill">Zero network calls</span>
           <span class="pill">Python 3.10+ &middot; Node 22.20+</span>
         </div>
@@ -170,23 +170,27 @@ footer a:hover{color:#fff}
       </div>
       <div class="terminal" aria-label="Terminal demo">
         <div class="terminal-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="terminal-title">pg-migration-skill &middot; local CLI</span></div>
-        <div class="terminal-body"><span class="prompt">$</span> <span class="cmd">analyze_migration.py migration.sql --format text</span>
+        <div class="terminal-body"><span class="prompt">$</span> <span class="cmd">analyze_migration.py migrations/orders.sql --format text</span>
 <span class="block">[CRITICAL] PG001 (line 1): SHARE (blocks all writes)</span>
-  CREATE INDEX idx_orders_user_id ON orders (user_id)
-<span class="block">[CRITICAL] PG002 (line 2): SHARE ROW EXCLUSIVE (blocks writes; validates existing rows)</span>
-<span class="warn">[HIGH] PG005 (line 2): ACCESS EXCLUSIVE (lock-queue pile-up hazard)</span>
+  CREATE INDEX idx_orders_customer_id ON orders (customer_id)
+<span class="block">[CRITICAL] PG002 (line 2): ACCESS EXCLUSIVE (ADD CONSTRAINT without NOT VALID)</span>
+<span class="warn">[HIGH] PG013 (line 3): SET NOT NULL without a validated CHECK proof</span>
 
-<span class="prompt">$</span> <span class="cmd">rewrite_migration.py migration.sql --format diff</span>
+<span class="prompt">$</span> <span class="cmd">analyze_migration.py --dialect mysql migrations/mysql_orders.sql --format text</span>
+<span class="block">[CRITICAL] MY001 (line 1): TABLE LOCK (ALTER TABLE missing online DDL clause)</span>
+<span class="block">[CRITICAL] MY002 (line 2): SHARED/EXCLUSIVE TABLE LOCK (index DDL without LOCK=NONE)</span>
+
+<span class="prompt">$</span> <span class="cmd">rewrite_migration.py migrations/orders.sql --format diff</span>
 +SET lock_timeout = '2s';
-+CREATE INDEX CONCURRENTLY idx_orders_user_id ON orders (user_id);
-+ALTER TABLE orders ADD CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users(id) NOT VALID;
-<span class="allow"># 0 findings remain &middot; exit 0</span></div>
++CREATE INDEX CONCURRENTLY idx_orders_customer_id ON orders (customer_id);
++ALTER TABLE orders ADD CONSTRAINT chk_orders_total CHECK (total &gt;= 0) NOT VALID;
+<span class="allow"># 3 fixes applied &middot; 2 findings need human review</span></div>
       </div>
     </div>
     <div class="stats">
-      <div class="stat"><strong>15</strong><span>deterministic rules (PG001&ndash;PG015)</span></div>
-      <div class="stat"><strong>40/40</strong><span>fixture verdicts vs 28/40 regex baseline</span></div>
-      <div class="stat"><strong>6</strong><span>local MCP tools, stdio only</span></div>
+      <div class="stat"><strong>21</strong><span>deterministic rules (PG001&ndash;PG015 + MY001&ndash;MY006)</span></div>
+      <div class="stat"><strong>40/40</strong><span>PostgreSQL fixture verdicts vs 28/40 regex baseline</span></div>
+      <div class="stat"><strong>7</strong><span>local MCP tools, stdio only</span></div>
       <div class="stat"><strong>0</strong><span>network calls, cloud keys, or telemetry</span></div>
     </div>
   </div>
@@ -198,18 +202,18 @@ footer a:hover{color:#fff}
     <div class="section-head">
       <div class="kicker">Why it exists</div>
       <h2>Agents write migrations that are valid SQL and still take the site down.</h2>
-      <p>Default coding agents routinely generate syntactically correct DDL that blocks writes or rewrites million-row tables. pg-migration-skill runs at agent time: the Skill tells the agent what to check, the analyzer catches the hazards, and the rewriter applies the safe mechanical fixes deterministically.</p>
+      <p>Default coding agents routinely generate syntactically correct PostgreSQL and MySQL/Vitess DDL that blocks writes or rewrites million-row tables. pg-migration-skill runs at agent time: the Skill tells the agent what to check, the analyzer catches the hazards across 15 PostgreSQL rules and six MySQL/Vitess rules, and the rewriter applies the safe mechanical PostgreSQL fixes deterministically.</p>
     </div>
     <div class="grid-2">
       <div class="card soft">
         <div class="icon">!</div>
         <h3>Blocking locks on large tables</h3>
-        <p><code>CREATE INDEX</code> without <code>CONCURRENTLY</code> takes a SHARE lock that blocks every write. <code>ALTER TABLE</code> without <code>lock_timeout</code> can queue behind a long query and stall the whole table.</p>
+        <p><code>CREATE INDEX</code> without <code>CONCURRENTLY</code> takes a SHARE lock that blocks every write; <code>ALTER TABLE</code> without <code>lock_timeout</code> can queue behind a long query and stall the whole table. In MySQL/InnoDB, <code>ALTER TABLE</code> or index DDL without <code>ALGORITHM=INPLACE, LOCK=NONE</code> blocks concurrent writes.</p>
       </div>
       <div class="card soft">
         <div class="icon">&#8635;</div>
         <h3>Silent rewrites and irreversible loss</h3>
-        <p>Volatile defaults, SERIAL types, stored generated columns, type changes, <code>DROP TABLE</code>, and unbounded <code>UPDATE</code>/<code>DELETE</code> can rewrite or wipe data with no easy rollback.</p>
+        <p>Volatile defaults, SERIAL types, stored generated columns, type changes, <code>DROP TABLE</code>, <code>TRUNCATE</code>, and unbounded <code>UPDATE</code>/<code>DELETE</code> can rewrite or wipe data with no easy rollback &mdash; in PostgreSQL and MySQL alike.</p>
       </div>
     </div>
     <div class="table-wrap" style="margin-top:24px">
@@ -221,6 +225,8 @@ footer a:hover{color:#fff}
         <tr><td>Column type change (INT to BIGINT)</td><td>Rewrites the table and rebuilds indexes</td><td>Switches to an expand-and-contract, multi-deployment plan</td></tr>
         <tr><td>Volatile default, SERIAL, or stored generated column</td><td>Rewrites the whole table</td><td>Adds a nullable column, backfills in batches, then sets the default</td></tr>
         <tr><td>DROP TABLE, TRUNCATE, unbounded UPDATE/DELETE</td><td>Irreversible data loss or full-table locks</td><td>Requires a reviewed plan: archive, batched writes, or expand-and-contract</td></tr>
+        <tr><td>MySQL <code>ALTER TABLE</code> or index DDL</td><td>Without online DDL clauses it can block concurrent writes in InnoDB</td><td>Flags MY001&ndash;MY003 and points to <code>ALGORITHM=INSTANT</code>, <code>ALGORITHM=INPLACE, LOCK=NONE</code>, gh-ost or Vitess Online DDL</td></tr>
+        <tr><td>MySQL <code>DROP TABLE</code>, <code>TRUNCATE</code>, unbounded <code>UPDATE</code>/<code>DELETE</code></td><td>Exclusive metadata lock or a full-table change</td><td>Flags MY004&ndash;MY006 for a reviewed expand-and-contract plan</td></tr>
         <tr><td>Rollback and drift safety</td><td>Unverified guess</td><td><code>verify_rollback.sh</code> for up/down/up, plus an optional runner with advisory lock, SHA-256 drift detection, and transaction policy</td></tr>
       </tbody>
     </table>
@@ -231,9 +237,9 @@ footer a:hover{color:#fff}
 <section id="rules">
   <div class="wrap">
     <div class="section-head">
-      <div class="kicker">15 deterministic rules</div>
+      <div class="kicker">21 deterministic rules</div>
       <h2>What the analyzer catches.</h2>
-      <p>The analyzer parses top-level PostgreSQL DDL (comments, dollar-quoted bodies, quoted identifiers, multi-line statements, multiple ALTER actions, assumed transactions, and tables created earlier in the same migration). It never executes SQL and never connects to a database.</p>
+      <p>The analyzer parses top-level PostgreSQL DDL by default (comments, dollar-quoted bodies, quoted identifiers, multi-line statements, multiple ALTER actions, assumed transactions, and tables created earlier in the same migration) and switches to MySQL / Vitess Online DDL rules with <code>--dialect mysql</code>. It never executes SQL and never connects to a database.</p>
     </div>
     <div class="table-wrap">
     <table>
@@ -257,6 +263,20 @@ footer a:hover{color:#fff}
       </tbody>
     </table>
     </div>
+    <h3 style="margin-top:30px">MySQL / Vitess online DDL rules (<code>--dialect mysql</code>)</h3>
+    <div class="table-wrap" style="margin-top:12px">
+    <table>
+      <thead><tr><th>Rule</th><th>Severity</th><th>Hazard</th></tr></thead>
+      <tbody>
+        <tr><td><code>MY001</code></td><td><span class="sev sev-critical">CRITICAL</span></td><td><code>ALTER TABLE</code> without <code>ALGORITHM=INSTANT/INPLACE, LOCK=NONE</code> or with <code>ALGORITHM=COPY</code>/<code>LOCK=EXCLUSIVE</code> (blocks concurrent writes)</td></tr>
+        <tr><td><code>MY002</code></td><td><span class="sev sev-critical">CRITICAL</span></td><td><code>CREATE INDEX</code> or <code>DROP INDEX</code> without <code>ALGORITHM=INPLACE, LOCK=NONE</code></td></tr>
+        <tr><td><code>MY003</code></td><td><span class="sev sev-critical">CRITICAL</span></td><td><code>MODIFY COLUMN</code>, <code>CHANGE COLUMN</code>, <code>CONVERT TO CHARACTER SET</code> or <code>ENGINE=</code> table rebuild</td></tr>
+        <tr><td><code>MY004</code></td><td><span class="sev sev-critical">CRITICAL</span></td><td><code>DROP TABLE</code> or <code>TRUNCATE TABLE</code> (exclusive metadata lock, data loss)</td></tr>
+        <tr><td><code>MY005</code></td><td><span class="sev sev-high">HIGH</span></td><td>Breaking column or table drop/rename during rolling deploys</td></tr>
+        <tr><td><code>MY006</code></td><td><span class="sev sev-high">HIGH</span></td><td>Unbounded <code>UPDATE</code> or <code>DELETE</code> without a selective <code>WHERE</code></td></tr>
+      </tbody>
+    </table>
+    </div>
     <p style="margin-top:18px;font-size:14px">Inline suppression requires a written reason: <code>-- pg-migration-skill: ignore-next-line PG001 reason: &lt;why&gt;</code>. Missing the reason leaves the finding active. PG 11+ constant defaults are metadata-only and do not trigger PG007.</p>
   </div>
 </section>
@@ -267,7 +287,7 @@ footer a:hover{color:#fff}
       <div>
         <div class="kicker">Deterministic auto-rewrite</div>
         <h2>Not just a lint report &mdash; the mechanical fixes are applied.</h2>
-        <p><code>rewrite_migration.py</code> applies the safe, mechanical transformations and prints a unified diff. It never weakens manual-review items: PG003, PG006, and PG007&ndash;PG015 stay in <code>remaining_findings</code>.</p>
+        <p><code>rewrite_migration.py</code> applies the safe, mechanical PostgreSQL transformations and prints a unified diff. It never weakens manual-review items: PG003, PG006, and PG007&ndash;PG015 stay in <code>remaining_findings</code>; MySQL/Vitess rules are reported by the analyzer without auto-rewriting.</p>
         <ul class="checklist">
           <li><span class="tick">&#10003;</span><span>Inserts <code>CONCURRENTLY</code> into blocking <code>CREATE INDEX</code> and <code>DROP INDEX</code>.</span></li>
           <li><span class="tick">&#10003;</span><span>Appends <code>NOT VALID</code> to CHECK and FOREIGN KEY constraints, including multiple comma-separated constraints.</span></li>
@@ -294,19 +314,20 @@ ALTER TABLE orders ADD CONSTRAINT fk_orders_user
   <div class="wrap">
     <div class="section-head">
       <div class="kicker">Local MCP server (stdio)</div>
-      <h2>Six local analysis tools your assistant can call.</h2>
-      <p><a href="https://www.npmjs.com/package/pg-migration-skill-mcp" target="_blank" rel="noopener">pg-migration-skill-mcp</a> is a self-contained MCP v2 stdio server that bundles the analyzer, rewriter, runner, and migration finder. Every tool declares <code>inputSchema</code>, <code>outputSchema</code>, and matching <code>structuredContent</code>, speaks stdio only, accepts no database URL, writes no files, executes no SQL, and makes no network calls.</p>
+      <h2>Seven local MCP tools your assistant can call.</h2>
+      <p><a href="https://www.npmjs.com/package/pg-migration-skill-mcp" target="_blank" rel="noopener">pg-migration-skill-mcp</a> is a self-contained MCP v2 stdio server that bundles the analyzer, rewriter, runner, and migration finder. Every tool declares <code>inputSchema</code>, <code>outputSchema</code>, and matching <code>structuredContent</code> and speaks stdio only. The six analysis tools accept no database URL, write no files, execute no SQL and make no network calls; the audit, lint and rules tools take an optional <code>dialect</code> of <code>postgres</code> or <code>mysql</code>. The seventh tool, opt-in <code>inspect_table_catalog</code>, is disabled unless <code>PG_SAFE_MIGRATE_READONLY_URL</code> points at localhost, <code>127.0.0.1</code> or <code>::1</code>, and only runs allowlisted catalog-view queries.</p>
       <p>Each handler runs its bundled local Python helper as a subprocess with <code>-B -s</code> (no shell, no bytecode writes, no user site-packages). Because handlers start a subprocess, the tools intentionally set <code>readOnlyHint: false</code> &mdash; with <code>destructiveHint: false</code>, <code>idempotentHint: true</code>, and <code>openWorldHint: false</code> &mdash; so MCP clients do not auto-approve process execution based on a static annotation.</p>
     </div>
     <div class="table-wrap">
     <table>
       <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
       <tbody>
-        <tr><td><code>audit_migration_sql</code></td><td>Audit a local <code>.sql</code> migration file with all 15 rules and return structured findings.</td></tr>
-        <tr><td><code>lint_migration_sql</code></td><td>Audit raw SQL text, optionally treating it as wrapped in a transaction (<code>--assume-transaction</code>).</td></tr>
+        <tr><td><code>audit_migration_sql</code></td><td>Audit a local <code>.sql</code> migration file with all 21 rules (PostgreSQL by default, or <code>dialect: mysql</code>) and return structured findings.</td></tr>
+        <tr><td><code>lint_migration_sql</code></td><td>Audit raw SQL text with optional <code>dialect</code> and <code>--assume-transaction</code> handling.</td></tr>
         <tr><td><code>scan_migrations_directory</code></td><td>Recursively find and audit <code>.sql</code> files in a directory, skipping <code>.git</code>, <code>node_modules</code>, virtualenvs, <code>dist</code>, and <code>build</code>.</td></tr>
         <tr><td><code>rewrite_migration_sql</code></td><td>Apply the mechanical zero-downtime fixes to SQL text or a local file and return the rewritten SQL, applied fixes, remaining findings, and unified diff. Never writes files.</td></tr>
-        <tr><td><code>list_migration_rules</code></td><td>List or explain the deterministic rules PG001&ndash;PG015 with severity, summary, and remediation.</td></tr>
+        <tr><td><code>list_migration_rules</code></td><td>List or explain PG001&ndash;PG015 or MY001&ndash;MY006 with severity, summary, and remediation.</td></tr>
+        <tr><td><code>inspect_table_catalog</code></td><td>Opt-in read-only local PostgreSQL catalog inspection for a schema and table via <code>psql</code>, gated on <code>PG_SAFE_MIGRATE_READONLY_URL</code> (localhost only) with a catalog-view allowlist; disabled when unset.</td></tr>
         <tr><td><code>find_migration_files</code></td><td>Discover generated SQL migrations in conventional Prisma (<code>prisma/migrations</code>) and Drizzle (<code>drizzle</code>, <code>src/db/migrations</code>, <code>db/migrations</code>) folders.</td></tr>
       </tbody>
     </table>
@@ -328,8 +349,8 @@ ALTER TABLE orders ADD CONSTRAINT fk_orders_user
   <div class="wrap">
     <div class="section-head">
       <div class="kicker">Reproducible benchmarks</div>
-      <h2>40 SQL fixtures, one-second reproduction.</h2>
-      <p>The eval suite has 18 fixtures with CRITICAL hazards, 12 with HIGH-only rollout hazards, and 10 clean migrations. Run <code>python3 evals/run_evals.py</code> to reproduce. The baseline is a deterministic five-rule, line-by-line regex scanner, not an LLM benchmark.</p>
+      <h2>40 PostgreSQL fixtures + 6 MySQL fixtures.</h2>
+      <p>The PostgreSQL eval suite has 18 fixtures with CRITICAL hazards, 12 with HIGH-only rollout hazards, and 10 clean migrations; six MySQL/Vitess fixtures cover MY001&ndash;MY006. Run <code>python3 evals/run_evals.py</code> and <code>python3 -m unittest evals/test_mysql_dialect.py</code> to reproduce. The baseline is a deterministic five-rule, line-by-line regex scanner, not an LLM benchmark.</p>
     </div>
     <div class="table-wrap">
     <table>
@@ -337,6 +358,7 @@ ALTER TABLE orders ADD CONSTRAINT fk_orders_user
       <tbody>
         <tr><td>Fixture verdicts correct (CRITICAL vs non-CRITICAL)</td><td>28/40</td><td><strong>40/40</strong></td></tr>
         <tr><td>Expected rule detections recalled</td><td>15/34</td><td><strong>34/34</strong></td></tr>
+        <tr><td>MySQL / Vitess fixtures (MY001&ndash;MY006)</td><td>n/a</td><td><strong>6/6</strong> expected rule sets matched</td></tr>
         <tr><td>Clean fixtures with zero findings</td><td>8/10</td><td><strong>10/10</strong></td></tr>
         <tr><td>Unexpected extra findings</td><td>3</td><td><strong>0</strong></td></tr>
         <tr><td>Startup context cost</td><td>n/a</td><td><strong>~77 tokens</strong> (frontmatter only)</td></tr>
@@ -363,7 +385,7 @@ ALTER TABLE orders ADD CONSTRAINT fk_orders_user
       <div class="card">
         <span class="tag">Analyzer + rewriter</span>
         <h3>CLI with five output formats</h3>
-        <p><code>--format json|text|sarif|github|markdown</code>, <code>--fail-on critical|high|warn|never</code>, <code>--assume-transaction</code>, <code>--ignore</code>, <code>--config</code>, <code>--list-rules</code>, and <code>-</code> for stdin. SARIF 2.1.0 feeds GitHub code scanning; Markdown is ready for a PR comment.</p>
+        <p><code>--format json|text|sarif|github|markdown</code>, <code>--dialect postgres|mysql</code>, <code>--fail-on critical|high|warn|never</code>, <code>--assume-transaction</code>, <code>--ignore</code>, <code>--config</code>, <code>--list-rules</code>, and <code>-</code> for stdin. SARIF 2.1.0 feeds GitHub code scanning; Markdown is ready for a PR comment.</p>
       </div>
       <div class="card">
         <span class="tag">GitHub Action</span>
@@ -372,8 +394,8 @@ ALTER TABLE orders ADD CONSTRAINT fk_orders_user
       </div>
       <div class="card">
         <span class="tag">MCP server</span>
-        <h3>Six local analysis tools</h3>
-        <p>Published as <code>pg-migration-skill-mcp</code> on npm. Self-contained package with bundled Python helpers, typed structured output, stderr-only logging, and explicit subprocess disclosure in every tool description.</p>
+        <h3>Seven local MCP tools</h3>
+        <p>Published as <code>pg-migration-skill-mcp</code> on npm. Self-contained package with bundled Python helpers, optional PostgreSQL/MySQL dialect, opt-in read-only catalog inspection, typed structured output, stderr-only logging, and explicit subprocess disclosure in every tool description.</p>
       </div>
       <div class="card">
         <span class="tag">Safe runner (opt-in)</span>
@@ -398,7 +420,7 @@ ALTER TABLE orders ADD CONSTRAINT fk_orders_user
         <ul class="checklist">
           <li><span class="tick">&#10003;</span><span><strong>Agent Skill:</strong> <code>npx skills add joe-shenouda/pg-migration-skill</code>, then ask your agent to audit and rewrite a migration.</span></li>
           <li><span class="tick">&#10003;</span><span><strong>MCP server:</strong> add <code>npx -y pg-migration-skill-mcp&#64;0.3.0</code> to your MCP client (Node 22.20+, Python 3.10+).</span></li>
-          <li><span class="tick">&#10003;</span><span><strong>Zero setup:</strong> clone and run the analyzer directly on the bundled fixtures. Exit code <code>1</code> means a CRITICAL finding was caught.</span></li>
+          <li><span class="tick">&#10003;</span><span><strong>Zero setup:</strong> clone and run the analyzer on the bundled fixtures. Exit code <code>1</code> means a CRITICAL finding was caught; add <code>--dialect mysql</code> for MySQL / Vitess online DDL rules MY001&ndash;MY006.</span></li>
           <li><span class="tick">&#10003;</span><span><strong>CI:</strong> add the composite action to your workflow with <code>fail-on: high</code> and <code>format: github</code> for inline annotations.</span></li>
         </ul>
         <div class="hero-actions" style="margin-top:22px">
@@ -417,7 +439,11 @@ git clone --depth 1 https://github.com/joe-shenouda/pg-migration-skill.git
 python3 pg-migration-skill/skills/pg-migration-skill/scripts/analyze_migration.py \
   pg-migration-skill/evals/cases/01-blocking-index.sql --format text
 
-<span class="c"># rewrite a migration safely (preview only)</span>
+<span class="c"># analyze a MySQL / Vitess migration</span>
+python3 skills/pg-migration-skill/scripts/analyze_migration.py \
+  migrations/001.sql --dialect mysql --format text
+
+<span class="c"># rewrite a PostgreSQL migration safely (preview only)</span>
 python3 skills/pg-migration-skill/scripts/rewrite_migration.py \
   migrations/001.sql --format diff
 
@@ -428,13 +454,22 @@ python3 skills/pg-migration-skill/scripts/rewrite_migration.py \
   </div>
 </section>
 
+<section id="media">
+  <div class="wrap">
+    <div style="margin-top:8px">
+      <img src="screenshot.png" alt="pg-migration-skill analyzer showing PostgreSQL PG001/PG002/PG013/PG009 findings, the safe rewriter diff and MySQL/Vitess MY001-MY006 output" loading="lazy" width="1440" height="900" style="width:100%;border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow);display:block;background:var(--navy)">
+      <img src="demo.gif?v=2" alt="pg-migration-skill terminal demo: analyzing PostgreSQL and MySQL migrations, rewriting a safe fix and listing the 21 rules" loading="lazy" width="960" height="540" style="width:100%;border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow);display:block;background:var(--navy);margin-top:22px">
+    </div>
+  </div>
+</section>
+
 <section id="trust">
   <div class="wrap">
     <div class="callout">
       <div class="kicker" style="color:var(--teal-2)">Local-first by design</div>
       <h2>No cloud, no telemetry, no network calls.</h2>
       <p>The analyzer parses SQL text and never connects to a database or executes SQL. The rewriter never writes files unless <code>--write</code> is passed, and never writes from MCP. CI enforces a zero-network pattern gate over <code>skills/</code> on every push and pull request.</p>
-      <p>Only two opt-in scripts touch a database, and only when you run them manually: <code>verify_rollback.sh</code> (localhost-only) and <code>migrate.py</code> (localhost by default; non-local requires <code>--allow-remote</code>). Neither is exposed through MCP. pg-migration-skill is listed on the <a href="https://m8ven.ai/mcp/joe-shenouda/pg-migration-skill" target="_blank" rel="noopener" style="color:#9ff0df">M8ven Trust Index</a>.</p>
+      <p>Only two opt-in scripts touch a database, and only when you run them manually: <code>verify_rollback.sh</code> (localhost-only) and <code>migrate.py</code> (localhost by default; non-local requires <code>--allow-remote</code>). The opt-in <code>inspect_table_catalog</code> MCP tool runs a read-only catalog query through <code>psql</code> only when <code>PG_SAFE_MIGRATE_READONLY_URL</code> points at localhost, <code>127.0.0.1</code> or <code>::1</code>, and uses a catalog-view allowlist; it is disabled when the variable is unset. pg-migration-skill is listed on the <a href="https://m8ven.ai/mcp/joe-shenouda/pg-migration-skill" target="_blank" rel="noopener" style="color:#9ff0df">M8ven Trust Index</a>.</p>
       <div class="hero-actions" style="margin-bottom:0">
         <a class="btn btn-primary" href="https://github.com/joe-shenouda/pg-migration-skill/blob/main/SECURITY.md" target="_blank" rel="noopener">Security &amp; threat model</a>
         <a class="btn btn-ghost" href="https://github.com/joe-shenouda/pg-migration-skill/blob/main/docs/verify-before-you-install.md" target="_blank" rel="noopener" style="color:#fff;border-color:rgba(255,255,255,.3)">Verify before you install</a>

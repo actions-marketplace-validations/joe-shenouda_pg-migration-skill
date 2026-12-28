@@ -4,7 +4,7 @@
 
 **Stop AI coding agents from shipping table-locking database migrations.**
 
-An open **Agent Skill** (`SKILL.md`) + **MCP Server** (6 tools) + deterministic SQL analyzer + safe rewriter + local migration runner for PostgreSQL 14-18. Zero cloud API keys, zero telemetry, 100% local.
+An open **Agent Skill** (`SKILL.md`) + **MCP Server** (7 tools) + deterministic SQL analyzer for PostgreSQL 14-18 and MySQL/Vitess Online DDL + safe rewriter + local migration runner. Zero cloud API keys, zero telemetry, 100% local.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![M8ven Verified](https://m8ven.ai/badge/mcp/joe-shenouda/pg-migration-skill?variant=verified)](https://m8ven.ai/mcp/joe-shenouda/pg-migration-skill?s=readme)
@@ -17,7 +17,9 @@ An open **Agent Skill** (`SKILL.md`) + **MCP Server** (6 tools) + deterministic 
 [![OpenSSF Scorecard](https://raw.githubusercontent.com/joe-shenouda/joe-shenouda/main/assets/badges/scorecard-pg-migration-skill.svg)](https://securityscorecards.dev/viewer/?uri=github.com/joe-shenouda/pg-migration-skill)
 [![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-pg--migration--skill-blue.svg)](https://github.com/marketplace/actions/pg-migration-skill)
 
-![pg-migration-skill catching a blocking lock and rewriting it safely](docs/assets/demo.gif)
+![pg-migration-skill terminal showing PostgreSQL and MySQL/Vitess lock-hazard findings, safe rewrite diff and rule list](docs/assets/screenshot.png)
+
+![pg-migration-skill terminal demo: PostgreSQL analysis, safe rewrite, MySQL/Vitess dialect rules and 21-rule catalog](docs/assets/demo.gif)
 
 </div>
 
@@ -61,7 +63,7 @@ The MCP server is published on npm as [`pg-migration-skill-mcp`](https://www.npm
 
 Pin the exact version you reviewed. `npx` downloads the self-contained package (the analyzer, rewriter, runner, and migration finder are bundled in `dist/`) on first run. It requires **Python 3.10+** (`python3` on Linux/macOS, `python` on Windows) and **Node 22.20+**. Set `PG_MIGRATION_SKILL_PYTHON` if Python is not on PATH under one of those names.
 
-> Note: the npm package `pg-migration-skill-mcp` remains at `0.3.0` (no MCP server changes since v0.3.0).
+> Note: the published npm package `pg-migration-skill-mcp` remains at `0.3.0`. The repository on `main` (version `0.3.3`) adds the optional `dialect` parameter (`postgres` or `mysql`) on the audit, lint and rules tools and the opt-in `inspect_table_catalog` tool; build from the local clone below to use those changes before they are published.
 
 <details>
 <summary>Prefer to run from a local clone instead?</summary>
@@ -105,6 +107,10 @@ python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --for
 python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --format sarif > migration-safety.sarif
 python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --format markdown > migration-report.md
 
+# MySQL / Vitess Online DDL dialect (MY001-MY006)
+python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --dialect mysql --format text
+python3 skills/pg-migration-skill/scripts/analyze_migration.py --dialect mysql --list-rules
+
 # Other options
 python3 skills/pg-migration-skill/scripts/analyze_migration.py --list-rules
 python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --assume-transaction
@@ -122,7 +128,7 @@ Use the repository as a composite GitHub Action:
     format: github
 ```
 
-`--format json|text|sarif|github|markdown` are supported, along with `--fail-on critical|high|warn|never`, `--assume-transaction`, `--ignore`, `--config`, `--list-rules`, and `-` for stdin. Default `--fail-on` is `critical`, preserving backward-compatible exit codes: `0` below threshold, `1` at/above threshold, `2` usage or config error.
+`--format json|text|sarif|github|markdown` are supported, along with `--dialect postgres|mysql`, `--fail-on critical|high|warn|never`, `--assume-transaction`, `--ignore`, `--config`, `--list-rules`, and `-` for stdin. Default `--fail-on` is `critical`, preserving backward-compatible exit codes: `0` below threshold, `1` at/above threshold, `2` usage or config error.
 
 Also available on the [GitHub Marketplace](https://github.com/marketplace/actions/pg-migration-skill) (`code-quality`, `security`).
 
@@ -176,6 +182,7 @@ Tested against **40 SQL fixtures** in [`evals/cases/`](evals/cases): 18 with CRI
 
 ```bash
 python3 evals/run_evals.py
+python3 -m unittest evals/test_mysql_dialect.py
 ```
 
 | Metric | Naive single-line regex baseline | pg-migration-skill |
@@ -184,6 +191,7 @@ python3 evals/run_evals.py
 | Expected rule detections recalled | 15/34 | **34/34** |
 | Clean fixtures with zero findings | 8/10 | **10/10** |
 | Unexpected extra findings | 3 | **0** |
+| MySQL / Vitess fixtures (`MY001`-`MY006`) | n/a | **6/6** expected rule sets matched |
 | Startup context cost | n/a | **~77 tokens** (frontmatter only) |
 | External API keys required | None | **None (100% local)** |
 
@@ -191,7 +199,7 @@ The baseline is a deterministic five-rule, line-by-line regex scanner (the kind 
 
 ---
 
-## What the Analyzer Catches (15 Deterministic Rules)
+## What the Analyzer Catches (21 Deterministic Rules: 15 PostgreSQL + 6 MySQL/Vitess)
 
 | Rule | Severity | Hazard |
 | --- | --- | --- |
@@ -212,6 +220,17 @@ The baseline is a deterministic five-rule, line-by-line regex scanner (the kind 
 | `PG015` | HIGH | `VACUUM FULL` or `CLUSTER` (full-table ACCESS EXCLUSIVE rewrite) |
 
 The analyzer understands comments, dollar-quoted bodies, quoted identifiers, multi-line statements, multiple ALTER actions, explicit or assumed transactions (`--assume-transaction`), and tables created earlier in the same migration (treated as empty and exempt from later table-level hazards). It does not inspect dynamic SQL inside `DO` blocks or function bodies, and it parses top-level PostgreSQL DDL rather than a full PostgreSQL grammar. Render ORM migrations to SQL first.
+
+Switch to MySQL / Vitess Online DDL rules with `--dialect mysql` (or `dialect: mysql` on the MCP audit, lint and rules tools):
+
+| Rule | Severity | Hazard |
+| --- | --- | --- |
+| `MY001` | CRITICAL | `ALTER TABLE` without `ALGORITHM=INSTANT/INPLACE, LOCK=NONE` or with `ALGORITHM=COPY` / `LOCK=EXCLUSIVE` (blocks concurrent writes in InnoDB) |
+| `MY002` | CRITICAL | `CREATE INDEX` or `DROP INDEX` without `ALGORITHM=INPLACE, LOCK=NONE` |
+| `MY003` | CRITICAL | `MODIFY COLUMN`, `CHANGE COLUMN`, `CONVERT TO CHARACTER SET` or `ENGINE=` table rebuild |
+| `MY004` | CRITICAL | `DROP TABLE` or `TRUNCATE TABLE` (exclusive metadata lock, data loss) |
+| `MY005` | HIGH | Breaking column or table drop/rename during rolling deploys |
+| `MY006` | HIGH | Unbounded `UPDATE` or `DELETE` without a selective `WHERE` |
 
 **PostgreSQL precision notes (target range: PostgreSQL 14 through 18):**
 
@@ -238,7 +257,7 @@ python3 skills/pg-migration-skill/scripts/rewrite_migration.py migration.sql --f
 python3 skills/pg-migration-skill/scripts/rewrite_migration.py migration.sql --write
 ```
 
-Automatic fixes: insert `CONCURRENTLY` into blocking CREATE/DROP INDEX, append `NOT VALID` to CHECK and FOREIGN KEY constraints (including multiple comma-separated constraints), and prepend `SET lock_timeout = '2s';` when ALTER TABLE is present. It never weakens manual-review items: PG003, PG006, PG007 through PG015 remain in `remaining_findings`. Exit code is `0` when no CRITICAL finding remains, `1` when CRITICAL manual work remains, `2` on error. The MCP tool `rewrite_migration_sql` exposes the same engine without writing files.
+Automatic fixes (PostgreSQL): insert `CONCURRENTLY` into blocking CREATE/DROP INDEX, append `NOT VALID` to CHECK and FOREIGN KEY constraints (including multiple comma-separated constraints), and prepend `SET lock_timeout = '2s';` when ALTER TABLE is present. It never weakens manual-review items: PG003, PG006, PG007 through PG015 remain in `remaining_findings`. MySQL/Vitess rules are reported by the analyzer without auto-rewriting. Exit code is `0` when no CRITICAL finding remains, `1` when CRITICAL manual work remains, `2` on error. The MCP tool `rewrite_migration_sql` exposes the same engine without writing files.
 
 ---
 
@@ -268,18 +287,19 @@ python3 skills/pg-migration-skill/scripts/migrate.py up --dir migrations --datab
 
 ---
 
-## MCP Server Tools (6 Local Analysis Tools)
+## MCP Server Tools (7 Local MCP Tools)
 
 | Tool | What it does |
 | --- | --- |
-| `audit_migration_sql` | Audit a local `.sql` file with all 15 rules |
-| `lint_migration_sql` | Audit raw SQL text, optionally assuming a transaction wrapper |
+| `audit_migration_sql` | Audit a local `.sql` file with all 21 rules (PostgreSQL by default, or `dialect: mysql`) |
+| `lint_migration_sql` | Audit raw SQL text with optional `dialect` and transaction-wrapper handling |
 | `scan_migrations_directory` | Recursively audit every `.sql` file in a directory and return a summary |
 | `rewrite_migration_sql` | Deterministically rewrite a file or raw SQL and return the diff + remaining manual findings |
-| `list_migration_rules` | List or explain any rule (PG001-PG015) |
+| `list_migration_rules` | List or explain any rule (PG001-PG015 or MY001-MY006) |
 | `find_migration_files` | Discover Prisma and Drizzle SQL migration files under a project root |
+| `inspect_table_catalog` | Opt-in local read-only PostgreSQL catalog inspection for a schema and table via `psql`; gated on `PG_SAFE_MIGRATE_READONLY_URL` pointing at `localhost`, `127.0.0.1` or `::1`, with a catalog-view allowlist, and disabled when unset |
 
-Every tool declares explicit `inputSchema`, `outputSchema`, and `structuredContent`, speaks stdio only, makes no network calls, accepts no database URL, writes no files, and logs only to stderr. Each handler runs its bundled local Python helper as a subprocess with `-B -s` (no bytecode writes, no user site-packages, no shell). Because the handlers start a subprocess, their MCP annotations deliberately set `readOnlyHint: false` (with `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`) so clients do not auto-approve execution based on a static annotation.
+Every tool declares explicit `inputSchema`, `outputSchema`, and `structuredContent`, speaks stdio only, writes no files, and logs only to stderr. The six analysis tools make no network calls and accept no database URL; the audit, lint and rules tools take an optional `dialect` of `postgres` or `mysql`. The seventh tool, `inspect_table_catalog`, is disabled unless `PG_SAFE_MIGRATE_READONLY_URL` points at a loopback host and only runs allowlisted catalog-view queries. Each handler runs its bundled local Python helper as a subprocess with `-B -s` (no bytecode writes, no user site-packages, no shell). Because the handlers start a subprocess, their MCP annotations deliberately set `readOnlyHint: false` (with `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`) so clients do not auto-approve execution based on a static annotation.
 
 ---
 
@@ -287,8 +307,8 @@ Every tool declares explicit `inputSchema`, `outputSchema`, and `structuredConte
 
 | Layer | Components | Database access |
 | --- | --- | --- |
-| **Read-only effects (no database access)** | `analyze_migration.py`, `rewrite_migration.py`, `find_migrations.py`, all 6 MCP tools, and the composite GitHub Action | Never writes files or connects to a database; accepts no database URL; no SQL execution. The six MCP tools execute bundled local Python helpers in a subprocess with bytecode disabled, so their annotations set `readOnlyHint: false`. |
-| **Opt-in local database execution** | `verify_rollback.sh` (localhost-only, no remote override) and `migrate.py` (localhost by default; non-local requires explicit `--allow-remote`) | Runs only when you manually invoke it with `psql`; never exposed through MCP or auto-run by the Agent Skill |
+| **Read-only effects (no database access)** | `analyze_migration.py`, `rewrite_migration.py`, `find_migrations.py`, the six analysis MCP tools, and the composite GitHub Action | Never writes files or connects to a database; accepts no database URL; no SQL execution. Each MCP handler executes a bundled local Python helper in a subprocess with bytecode disabled, so all tools set `readOnlyHint: false`. |
+| **Opt-in local database access** | `verify_rollback.sh` (localhost-only, no remote override), `migrate.py` (localhost by default; non-local requires explicit `--allow-remote`), and the MCP tool `inspect_table_catalog` (read-only catalog views only, enabled only when `PG_SAFE_MIGRATE_READONLY_URL` points at loopback) | Runs only when manually invoked or when the read-only loopback URL is explicitly configured; `inspect_table_catalog` is disabled by default and uses an allowlist of catalog queries |
 
 Both database helpers are integration-tested against a live **PostgreSQL 17** service in CI (see the `postgres-integration` job), but they remain opt-in tools: review migration files and use `--dry-run` before applying anything outside local development.
 
@@ -303,7 +323,7 @@ Both database helpers are integration-tested against a live **PostgreSQL 17** se
 | [Squawk](https://github.com/sbdchd/squawk) | CI/IDE linting, formatting, and language server with full `libpg_query` AST | No built-in agent workflow | Yes | No built-in MCP server documented | Single Rust binary |
 | [strong_migrations](https://github.com/ankane/strong_migrations) | Rails ActiveRecord migrations | Ruby migration guidance | Yes | No | Ruby/Rails gem |
 | Raw AI coding agent | Fast migration drafting | No deterministic audit | No | No | Whatever the agent uses |
-| **pg-migration-skill** | Agent-time audit, rewrite, and optional safe execution | **Yes (`SKILL.md` + references + deterministic rewriter)** | **15 context-aware rules** | **6 local analysis tools** | **Python stdlib; `psql` only for opt-in runner** |
+| **pg-migration-skill** | Agent-time audit, rewrite, and optional safe execution | **Yes (`SKILL.md` + references + deterministic rewriter)** | **21 context-aware rules (15 PostgreSQL + 6 MySQL/Vitess)** | **7 local MCP tools** | **Python stdlib; `psql` only for opt-in helpers** |
 
 For a detailed matrix covering additional agent/MCP and PostgreSQL migration projects, see [`docs/comparison.md`](docs/comparison.md). Those projects are independent and unrelated to this repository and are not endorsed or verified here.
 
@@ -403,11 +423,12 @@ pg-migration-skill/
 - [x] Expand-and-contract zero-downtime reference playbooks for PostgreSQL 14 through 18
 - [x] Deterministic auto-rewriter with diff, JSON, text, and MCP interfaces
 - [x] Safe runner with advisory lock, SHA-256 drift detection, and transaction policy
-- [x] 40-fixture eval suite with a reproducible baseline comparison
-- [x] MCP v2 stdio server with 6 local analysis tools (read-only effects; subprocess execution disclosed), `outputSchema`, and `structuredContent`
+- [x] 40 PostgreSQL fixtures plus 6 MySQL/Vitess fixtures with a reproducible baseline comparison
+- [x] MCP v2 stdio server with 7 local MCP tools (optional `dialect`, opt-in read-only catalog inspection; subprocess execution disclosed), `outputSchema`, and `structuredContent`
 - [x] Composite GitHub Action, SARIF 2.1.0, GitHub annotations, and Markdown reports
 - [x] Prisma and Drizzle migration discovery (community PR #4)
-- [ ] MySQL / Vitess online DDL support (good first issue)
+- [x] MySQL / Vitess online DDL rules `MY001` through `MY006` via `--dialect mysql` and MCP `dialect` parameter
+- [x] Opt-in local read-only catalog inspection (`inspect_table_catalog`, gated on `PG_SAFE_MIGRATE_READONLY_URL`)
 - [ ] VS Code extension using the same analyzer (good first issue)
 - [ ] Optional EXPLAIN plan and index-size analysis via MCP (good first issue)
 
