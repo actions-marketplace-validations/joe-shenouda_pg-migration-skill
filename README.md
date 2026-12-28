@@ -103,9 +103,14 @@ On Windows, use `python` if `python3` is not on PATH. Exit code `1` is expected 
 # Single file or a whole directory (recursive .sql discovery)
 python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --format text --fail-on high
 
-# SARIF for GitHub code scanning, or Markdown for a PR comment
+# SARIF for GitHub code scanning, Lock-Hazard Matrix, or Standalone HTML Dashboard
 python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --format sarif > migration-safety.sarif
+python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --format matrix
+python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --format html > migration-safety.html
 python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --format markdown > migration-report.md
+
+# Deterministic auto-fix + Phase-2 VALIDATE CONSTRAINT follow-up generator
+python3 skills/pg-migration-skill/scripts/rewrite_migration.py migration.sql --statement-timeout 30s --emit-followup 002_validate.sql --format text
 
 # MySQL / Vitess Online DDL dialect (MY001-MY006)
 python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --dialect mysql --format text
@@ -128,7 +133,7 @@ Use the repository as a composite GitHub Action:
     format: github
 ```
 
-`--format json|text|sarif|github|markdown` are supported, along with `--dialect postgres|mysql`, `--fail-on critical|high|warn|never`, `--assume-transaction`, `--ignore`, `--config`, `--list-rules`, and `-` for stdin. Default `--fail-on` is `critical`, preserving backward-compatible exit codes: `0` below threshold, `1` at/above threshold, `2` usage or config error.
+`--format json|text|sarif|github|markdown|matrix|html` are supported, along with `--dialect postgres|mysql`, `--fail-on critical|high|warn|never`, `--assume-transaction`, `--ignore`, `--config`, `--list-rules`, and `-` for stdin. Default `--fail-on` is `critical`, preserving backward-compatible exit codes: `0` below threshold, `1` at/above threshold, `2` usage or config error.
 
 Also available on the [GitHub Marketplace](https://github.com/marketplace/actions/pg-migration-skill) (`code-quality`, `security`).
 
