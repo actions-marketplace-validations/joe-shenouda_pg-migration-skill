@@ -22,13 +22,13 @@
 <meta property="og:title" content="pg-migration-skill — PostgreSQL &amp; MySQL Lock-Hazard Guard">
 <meta property="og:description" content="Audits AI-generated PostgreSQL and MySQL/Vitess migrations against 21 lock-hazard rules and rewrites the safe fixes.">
 <meta property="og:url" content="https://www.shenouda.nl/pg-migration-skill/">
-<meta property="og:image" content="https://www.shenouda.nl/og/v2/pg-migration-skill.png?v=2">
+<meta property="og:image" content="https://www.shenouda.nl/og/v2/pg-migration-skill.png?v=3">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="pg-migration-skill — PostgreSQL &amp; MySQL Lock-Hazard Guard">
 <meta name="twitter:description" content="Audits AI-generated PostgreSQL and MySQL/Vitess migrations against 21 lock-hazard rules and rewrites the safe fixes.">
-<meta name="twitter:image" content="https://www.shenouda.nl/og/v2/pg-migration-skill.png?v=2">
+<meta name="twitter:image" content="https://www.shenouda.nl/og/v2/pg-migration-skill.png?v=3">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "pg-migration-skill", "alternateName": "pg-migration-skill-mcp", "url": "https://www.shenouda.nl/pg-migration-skill/", "description": "Audits AI-generated PostgreSQL and MySQL/Vitess migrations against 21 lock-hazard rules and rewrites the safe fixes. Includes 7 MCP tools, catalog opt-in.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "inLanguage": "en", "softwareVersion": "0.3.3", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "sameAs": ["https://github.com/joe-shenouda/pg-migration-skill", "https://www.npmjs.com/package/pg-migration-skill-mcp", "https://github.com/marketplace/actions/pg-migration-skill"], "author": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}, "publisher": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}}</script>
 <style>
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:400;src:url(/cf-fonts/v/dm-sans/5.2.8/latin/wght/normal.woff2) format('woff2');font-display:swap;}
@@ -139,6 +139,7 @@ footer a:hover{color:#fff}
     <div class="nav-links">
       <a href="#why">Why</a>
       <a href="#rules">21 rules</a>
+      <a href="#matrix">Matrix &amp; dashboard</a>
       <a href="#rewrite">Rewriter</a>
       <a href="#mcp-tools">MCP tools</a>
       <a href="#benchmarks">Benchmarks</a>
@@ -154,11 +155,12 @@ footer a:hover{color:#fff}
       <div>
         <div class="eyebrow">PostgreSQL 14&ndash;18 &middot; MySQL/Vitess &middot; Agent Skill + MCP server</div>
         <h1>Stop table-locking migrations <span>before production.</span></h1>
-        <p class="lede">pg-migration-skill audits AI-generated PostgreSQL and MySQL/Vitess migrations with 21 deterministic lock-hazard rules, rewrites the mechanical zero-downtime fixes, and serves seven local MCP tools including opt-in read-only catalog inspection. 100% local, zero cloud API keys.</p>
+        <p class="lede">pg-migration-skill audits AI-generated PostgreSQL and MySQL/Vitess migrations with 21 deterministic lock-hazard rules, rewrites the mechanical zero-downtime fixes with Phase-2 follow-up SQL, and exports a lock-impact matrix and offline HTML safety dashboard. Seven local MCP tools included; 100% local, zero cloud API keys.</p>
         <div>
           <span class="pill">Open source &middot; MIT</span>
           <span class="pill">21 deterministic rules</span>
           <span class="pill">7 local MCP tools</span>
+          <span class="pill">Impact matrix + HTML dashboard</span>
           <span class="pill">Zero network calls</span>
           <span class="pill">Python 3.10+ &middot; Node 22.20+</span>
         </div>
@@ -170,21 +172,22 @@ footer a:hover{color:#fff}
       </div>
       <div class="terminal" aria-label="Terminal demo">
         <div class="terminal-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="terminal-title">pg-migration-skill &middot; local CLI</span></div>
-        <div class="terminal-body"><span class="prompt">$</span> <span class="cmd">analyze_migration.py migrations/orders.sql --format text</span>
-<span class="block">[CRITICAL] PG001 (line 1): SHARE (blocks all writes)</span>
-  CREATE INDEX idx_orders_customer_id ON orders (customer_id)
-<span class="block">[CRITICAL] PG002 (line 2): ACCESS EXCLUSIVE (ADD CONSTRAINT without NOT VALID)</span>
-<span class="warn">[HIGH] PG013 (line 3): SET NOT NULL without a validated CHECK proof</span>
+        <div class="terminal-body"><span class="prompt">$</span> <span class="cmd">analyze_migration.py migrations/20261228_orders.sql --format matrix</span>
+## Lock-Hazard &amp; Table-Rewrite Impact Matrix (Score: 0/100 · Grade F)
+<span class="block">PG001  CRITICAL  SHARE             SELECT no   DML YES  rewrite no  Online CONCURRENTLY</span>
+<span class="block">PG002  CRITICAL  ACCESS EXCLUSIVE  SELECT YES  DML YES  rewrite no  NOT VALID -&gt; Validate</span>
+<span class="warn">PG013  HIGH      ACCESS EXCLUSIVE  SELECT YES  DML YES  rewrite no  NOT VALID -&gt; Validate</span>
 
-<span class="prompt">$</span> <span class="cmd">analyze_migration.py --dialect mysql migrations/mysql_orders.sql --format text</span>
+<span class="prompt">$</span> <span class="cmd">rewrite_migration.py migrations/20261228_orders.sql --statement-timeout 30s --emit-followup 002_validate.sql</span>
+Applied 4 fixes: GUARD statement_timeout · PG005 lock_timeout · PG001 CONCURRENTLY · PG002 NOT VALID
+<span class="allow">Phase-2 follow-up: ALTER TABLE orders VALIDATE CONSTRAINT chk_orders_total;</span>
+
+<span class="prompt">$</span> <span class="cmd">analyze_migration.py --dialect mysql migrations/20261228_mysql_orders.sql --format text</span>
 <span class="block">[CRITICAL] MY001 (line 1): TABLE LOCK (ALTER TABLE missing online DDL clause)</span>
 <span class="block">[CRITICAL] MY002 (line 2): SHARED/EXCLUSIVE TABLE LOCK (index DDL without LOCK=NONE)</span>
 
-<span class="prompt">$</span> <span class="cmd">rewrite_migration.py migrations/orders.sql --format diff</span>
-+SET lock_timeout = '2s';
-+CREATE INDEX CONCURRENTLY idx_orders_customer_id ON orders (customer_id);
-+ALTER TABLE orders ADD CONSTRAINT chk_orders_total CHECK (total &gt;= 0) NOT VALID;
-<span class="allow"># 3 fixes applied &middot; 2 findings need human review</span></div>
+<span class="prompt">$</span> <span class="cmd">analyze_migration.py migrations/ --format html &gt; migration-safety.html</span>
+<span class="allow">Standalone offline Safety Dashboard · Safety Score 0/100 (Grade F) · filterable rows</span></div>
       </div>
     </div>
     <div class="stats">
@@ -281,17 +284,51 @@ footer a:hover{color:#fff}
   </div>
 </section>
 
+<section id="matrix">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">Impact matrix &amp; safety dashboard</div>
+      <h2>See what each migration locks, blocks and rewrites &mdash; then hand over the dashboard.</h2>
+      <p><code>--format matrix</code> turns every finding into a rollout decision row: lock level, whether SELECT or DML is blocked, whether the table is rewritten, and the zero-downtime strategy. <code>--format html</code> renders the same data as a standalone, filterable offline dashboard with a 0&ndash;100 Safety Score and Grade.</p>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <span class="tag">Impact matrix</span>
+        <h3>Lock mode, blocking flags and rollout strategy</h3>
+        <p><code>analyze_migration.py migrations/ --format matrix</code> prints a Markdown table per hazard with File, Line, Rule, Severity, Lock Level, Blocks SELECT, Blocks DML, Table Rewrite and Rollout Strategy, plus a 0&ndash;100 Safety Score and Grade. Ready for a PR comment or change ticket.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Offline HTML dashboard</span>
+        <h3>Filterable safety report, zero external assets</h3>
+        <p><code>analyze_migration.py migrations/ --format html &gt; migration-safety.html</code> writes one self-contained file: KPI cards for total hazards, reads blocked, writes blocked and full table rewrites; All / Critical / High / Warn filters; search by file, rule ID or SQL; and per-row strategy plus copy-ready SQL.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Phase-2 follow-up</span>
+        <h3>Statement timeout guard and VALIDATE SQL</h3>
+        <p><code>rewrite_migration.py migration.sql --statement-timeout 30s --emit-followup 002_validate.sql</code> adds a <code>SET statement_timeout</code> guard, rewrites <code>REINDEX</code> to <code>REINDEX ... CONCURRENTLY</code> (PG014), adds <code>NOT VALID</code> to PG18 <code>ADD CONSTRAINT ... NOT NULL</code>, and emits a separate Phase-2 migration with <code>ALTER TABLE ... VALIDATE CONSTRAINT ...</code>. <code>--format followup</code> prints it.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Output formats</span>
+        <h3>Seven formats, one analyzer</h3>
+        <p><code>--format json|text|sarif|github|markdown|matrix|html</code> covers scripts, terminals, GitHub code scanning, PR comments, change tickets and the offline dashboard &mdash; all deterministic and local, with no database connection.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="rewrite">
   <div class="wrap">
     <div class="split">
       <div>
         <div class="kicker">Deterministic auto-rewrite</div>
         <h2>Not just a lint report &mdash; the mechanical fixes are applied.</h2>
-        <p><code>rewrite_migration.py</code> applies the safe, mechanical PostgreSQL transformations and prints a unified diff. It never weakens manual-review items: PG003, PG006, and PG007&ndash;PG015 stay in <code>remaining_findings</code>; MySQL/Vitess rules are reported by the analyzer without auto-rewriting.</p>
+        <p><code>rewrite_migration.py</code> applies the safe, mechanical PostgreSQL transformations and prints a unified diff. Pass <code>--statement-timeout 30s</code> to prepend a matching <code>SET statement_timeout</code> guard and <code>--emit-followup 002_validate.sql</code> to write a separate Phase-2 migration that validates every <code>NOT VALID</code> constraint online. It never weakens manual-review items: PG003, PG006, and PG007&ndash;PG015 stay in <code>remaining_findings</code>; MySQL/Vitess rules are reported by the analyzer without auto-rewriting.</p>
         <ul class="checklist">
           <li><span class="tick">&#10003;</span><span>Inserts <code>CONCURRENTLY</code> into blocking <code>CREATE INDEX</code> and <code>DROP INDEX</code>.</span></li>
           <li><span class="tick">&#10003;</span><span>Appends <code>NOT VALID</code> to CHECK and FOREIGN KEY constraints, including multiple comma-separated constraints.</span></li>
           <li><span class="tick">&#10003;</span><span>Prepends <code>SET lock_timeout = '2s';</code> when <code>ALTER TABLE</code> is present.</span></li>
+          <li><span class="tick">&#10003;</span><span>Rewrites <code>REINDEX</code> to <code>REINDEX ... CONCURRENTLY</code> (PG014) and adds <code>NOT VALID</code> to PG18 <code>ADD CONSTRAINT ... NOT NULL</code>.</span></li>
+          <li><span class="tick">&#10003;</span><span>Adds a <code>SET statement_timeout</code> guard with <code>--statement-timeout</code> and writes a Phase-2 <code>VALIDATE CONSTRAINT</code> follow-up migration with <code>--emit-followup PATH</code> (or print it with <code>--format followup</code>).</span></li>
           <li><span class="tick">&#10003;</span><span>Preview by default with <code>--format diff</code>; only writes with explicit <code>--write</code>. The MCP tool never writes files.</span></li>
         </ul>
       </div>
@@ -300,12 +337,16 @@ CREATE INDEX idx_orders_user_id ON orders (user_id);
 ALTER TABLE orders ADD CONSTRAINT fk_orders_user
   FOREIGN KEY (user_id) REFERENCES users(id);
 
-<span class="c">-- after rewrite_migration.py --format diff (0 findings remain)</span>
+<span class="c">-- after: rewrite_migration.py --statement-timeout 30s --emit-followup 002_validate.sql</span>
 <span class="g">SET lock_timeout = '2s';</span>
+<span class="g">SET statement_timeout = '30s';</span>
 
 <span class="g">CREATE INDEX CONCURRENTLY idx_orders_user_id ON orders (user_id);</span>
 <span class="g">ALTER TABLE orders ADD CONSTRAINT fk_orders_user</span>
-<span class="g">  FOREIGN KEY (user_id) REFERENCES users(id) NOT VALID;</span></div>
+<span class="g">  FOREIGN KEY (user_id) REFERENCES users(id) NOT VALID;</span>
+
+<span class="c">-- 002_validate.sql (Phase 2, run after deploy)</span>
+<span class="g">ALTER TABLE orders VALIDATE CONSTRAINT fk_orders_user;</span></div>
     </div>
   </div>
 </section>
@@ -385,7 +426,7 @@ ALTER TABLE orders ADD CONSTRAINT fk_orders_user
       <div class="card">
         <span class="tag">Analyzer + rewriter</span>
         <h3>CLI with five output formats</h3>
-        <p><code>--format json|text|sarif|github|markdown</code>, <code>--dialect postgres|mysql</code>, <code>--fail-on critical|high|warn|never</code>, <code>--assume-transaction</code>, <code>--ignore</code>, <code>--config</code>, <code>--list-rules</code>, and <code>-</code> for stdin. SARIF 2.1.0 feeds GitHub code scanning; Markdown is ready for a PR comment.</p>
+        <p><code>--format json|text|sarif|github|markdown|matrix|html</code>, <code>--dialect postgres|mysql</code>, <code>--fail-on critical|high|warn|never</code>, <code>--assume-transaction</code>, <code>--ignore</code>, <code>--config</code>, <code>--list-rules</code>, and <code>-</code> for stdin. SARIF 2.1.0 feeds GitHub code scanning, Markdown feeds PR comments, matrix feeds change tickets and HTML is a standalone offline dashboard.</p>
       </div>
       <div class="card">
         <span class="tag">GitHub Action</span>
@@ -421,6 +462,7 @@ ALTER TABLE orders ADD CONSTRAINT fk_orders_user
           <li><span class="tick">&#10003;</span><span><strong>Agent Skill:</strong> <code>npx skills add joe-shenouda/pg-migration-skill</code>, then ask your agent to audit and rewrite a migration.</span></li>
           <li><span class="tick">&#10003;</span><span><strong>MCP server:</strong> add <code>npx -y pg-migration-skill-mcp&#64;0.3.0</code> to your MCP client (Node 22.20+, Python 3.10+).</span></li>
           <li><span class="tick">&#10003;</span><span><strong>Zero setup:</strong> clone and run the analyzer on the bundled fixtures. Exit code <code>1</code> means a CRITICAL finding was caught; add <code>--dialect mysql</code> for MySQL / Vitess online DDL rules MY001&ndash;MY006.</span></li>
+          <li><span class="tick">&#10003;</span><span><strong>Impact matrix &amp; dashboard:</strong> run <code>--format matrix</code> for the rollout table or <code>--format html &gt; migration-safety.html</code> for the filterable offline Safety Dashboard.</span></li>
           <li><span class="tick">&#10003;</span><span><strong>CI:</strong> add the composite action to your workflow with <code>fail-on: high</code> and <code>format: github</code> for inline annotations.</span></li>
         </ul>
         <div class="hero-actions" style="margin-top:22px">
@@ -447,6 +489,14 @@ python3 skills/pg-migration-skill/scripts/analyze_migration.py \
 python3 skills/pg-migration-skill/scripts/rewrite_migration.py \
   migrations/001.sql --format diff
 
+<span class="c"># lock-impact matrix and offline HTML safety dashboard</span>
+python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --format matrix
+python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --format html &gt; migration-safety.html
+
+<span class="c"># rewrite with a statement timeout guard and Phase-2 follow-up SQL</span>
+python3 skills/pg-migration-skill/scripts/rewrite_migration.py migrations/001.sql \
+  --statement-timeout 30s --emit-followup 002_validate.sql --format text
+
 <span class="c"># D. run it in GitHub Actions</span>
 <span class="c"># - uses: joe-shenouda/pg-migration-skill&#64;v0.3.3</span>
 <span class="c">#   with: { paths: prisma/migrations, fail-on: high, format: github }</span></div>
@@ -457,8 +507,8 @@ python3 skills/pg-migration-skill/scripts/rewrite_migration.py \
 <section id="media">
   <div class="wrap">
     <div style="margin-top:8px">
-      <img src="screenshot.png" alt="pg-migration-skill analyzer showing PostgreSQL PG001/PG002/PG013/PG009 findings, the safe rewriter diff and MySQL/Vitess MY001-MY006 output" loading="lazy" width="1440" height="900" style="width:100%;border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow);display:block;background:var(--navy)">
-      <img src="demo.gif?v=2" alt="pg-migration-skill terminal demo: analyzing PostgreSQL and MySQL migrations, rewriting a safe fix and listing the 21 rules" loading="lazy" width="960" height="540" style="width:100%;border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow);display:block;background:var(--navy);margin-top:22px">
+      <img src="screenshot.png?v=2" alt="pg-migration-skill HTML safety dashboard showing a 0/100 safety score, six hazards, lock modes, blocking flags and zero-downtime strategies" loading="lazy" width="1440" height="900" style="width:100%;border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow);display:block;background:var(--navy)">
+      <img src="demo.gif?v=3" alt="pg-migration-skill terminal demo: PostgreSQL analysis, lock-impact matrix, Phase-2 follow-up rewrite, MySQL/Vitess rules and the offline HTML dashboard" loading="lazy" width="960" height="540" style="width:100%;border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow);display:block;background:var(--navy);margin-top:22px">
     </div>
   </div>
 </section>

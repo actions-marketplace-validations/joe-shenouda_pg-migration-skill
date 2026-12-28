@@ -17,9 +17,9 @@ An open **Agent Skill** (`SKILL.md`) + **MCP Server** (7 tools) + deterministic 
 [![OpenSSF Scorecard](https://raw.githubusercontent.com/joe-shenouda/joe-shenouda/main/assets/badges/scorecard-pg-migration-skill.svg)](https://securityscorecards.dev/viewer/?uri=github.com/joe-shenouda/pg-migration-skill)
 [![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-pg--migration--skill-blue.svg)](https://github.com/marketplace/actions/pg-migration-skill)
 
-![pg-migration-skill terminal showing PostgreSQL and MySQL/Vitess lock-hazard findings, safe rewrite diff and rule list](docs/assets/screenshot.png)
+![pg-migration-skill HTML safety dashboard showing a 0/100 safety score, lock-impact matrix rows and zero-downtime strategies](docs/assets/screenshot.png)
 
-![pg-migration-skill terminal demo: PostgreSQL analysis, safe rewrite, MySQL/Vitess dialect rules and 21-rule catalog](docs/assets/demo.gif)
+![pg-migration-skill terminal demo: PostgreSQL analysis, lock-impact matrix, Phase-2 follow-up rewrite, MySQL/Vitess dialect rules and the offline HTML dashboard](docs/assets/demo.gif)
 
 </div>
 
@@ -178,6 +178,29 @@ ALTER TABLE orders ADD CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCE
 ```
 
 The rewritten file produces **0 findings**. `CREATE INDEX CONCURRENTLY` must not be wrapped in `BEGIN ... COMMIT`; many migration runners need an explicit non-transactional flag or a separate migration file for it. Validate the foreign key in a separate migration or low-traffic step.
+
+---
+
+## Lock-Hazard Impact Matrix, HTML Dashboard & Phase-2 Follow-Up
+
+The analyzer can turn the same findings into a rollout plan and a shareable report:
+
+```bash
+# Markdown impact matrix with 0-100 Safety Score & Grade
+python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --format matrix
+
+# Standalone, filterable offline HTML safety dashboard
+python3 skills/pg-migration-skill/scripts/analyze_migration.py migrations/ --format html > migration-safety.html
+
+# Rewrite with a statement_timeout guard and emit Phase-2 VALIDATE CONSTRAINT SQL
+python3 skills/pg-migration-skill/scripts/rewrite_migration.py migrations/001.sql \
+  --statement-timeout 30s --emit-followup 002_validate.sql --format text
+```
+
+- `--format matrix` prints one row per hazard with File, Line, Rule, Severity, Lock Level, Blocks SELECT, Blocks DML, Table Rewrite and Rollout Strategy, plus a 0-100 Safety Score & Grade.
+- `--format html` writes one self-contained file with KPI cards (total hazards, reads blocked, writes blocked, full table rewrites), All / Critical / High / Warn filters, search by file, rule ID or SQL, and copy-ready SQL per row.
+- `--statement-timeout 30s` prepends a matching `SET statement_timeout` guard. `--emit-followup PATH` writes a separate Phase-2 migration containing `ALTER TABLE ... VALIDATE CONSTRAINT ...` for every NOT VALID constraint (or print it with `--format followup`; JSON output carries `followup_sql`).
+- The rewriter also converts `REINDEX` to `REINDEX ... CONCURRENTLY` (PG014) and adds `NOT VALID` to PG18 `ADD CONSTRAINT ... NOT NULL`.
 
 ---
 
