@@ -14,7 +14,7 @@ import {
 } from "./catalog.js";
 
 const SERVER_NAME = "pg-migration-skill";
-const SERVER_VERSION = "0.3.3";
+const SERVER_VERSION = "0.4.0";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 const SCRIPT_NAMES = [
